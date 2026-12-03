@@ -1198,17 +1198,20 @@ function onSwipe(el,fn){let x0=null,y0=0,t0=0;
 onSwipe($('daydlg'),n=>{if(!document.querySelector('#edlg[open]'))dvStep(n)});
 /* Month swipe: the month follows your finger with the next (or previous) month right beside it;
    let go past a quarter of the screen (or flick) and they slide over, otherwise they spring back. */
-(()=>{const m=$('main');let x0=null,y0=0,t0=0,lock=0,dx=0,el=null,pv=null,pn=0,busy=false;
+(()=>{const m=$('main');let x0=null,y0=0,t0=0,lock=0,dx=0,el=null,pv=null,pn=0,busy=false,sy=0;
   const gap=30,W=()=>m.clientWidth+gap,ease=t=>FXSTILL.matches?'none':t;
   const put=(g,x,t)=>{g.style.transition=ease(t||'none');g.style.transform=`translateX(${x}px)`};
   const peek=n=>{if(pn===n)return;pv&&pv.remove();pn=n;const d=document.createElement('div');d.className='mpv';d.setAttribute('aria-hidden','true');
     d.innerHTML=monthHTML(new Date(cur.getFullYear(),cur.getMonth()+n,1),vis());m.appendChild(d);pv=d};
   const clean=()=>{pv&&pv.remove();pv=null;pn=0};
   m.addEventListener('touchstart',e=>{x0=null;if(view!=='month'||busy||e.touches.length!==1)return;el=m.querySelector('.mgf');if(!el)return;
-    x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();lock=0;dx=0},{passive:true});
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();lock=0;dx=0;sy=scrollY},{passive:true});
   m.addEventListener('touchmove',e=>{if(x0==null)return;const X=e.touches[0].clientX-x0,Y=e.touches[0].clientY-y0;
-    if(!lock){if(Math.abs(X)<8&&Math.abs(Y)<8)return;lock=Math.abs(X)>Math.abs(Y)*1.2?1:-1} // decide once: sideways swipe or a scroll
-    if(lock<0)return;dx=X;const n=dx<0?1:-1;peek(n);put(el,dx);put(pv,dx+n*W())},{passive:true});
+    /* only a deliberate sideways swipe moves the month: 18px sideways before 10px up or down, at a shallow angle, and the page not scrolling */
+    if(!lock){if(Math.abs(Y)>=10||Math.abs(scrollY-sy)>2){lock=-1;return}if(Math.abs(X)<18)return;lock=Math.abs(X)>Math.abs(Y)*2.5?1:-1}
+    if(lock<0)return;
+    if(Math.abs(Y)>70){lock=-1;dx=0;put(el,0,'transform .2s ease-out');if(pv)put(pv,(pn||1)*W(),'transform .2s ease-out');setTimeout(()=>{if(!busy&&lock<1)clean()},210);return} // turned into a scroll: give up
+    dx=X-Math.sign(X)*18;const n=dx<0?1:-1;peek(n);put(el,dx);put(pv,dx+n*W())},{passive:true});
   const end=()=>{if(x0==null)return;x0=null;if(lock<1||!el)return;const fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>.5,n=dx<0?1:-1;
     if(Math.abs(dx)<W()*.25&&!(fast&&Math.abs(dx)>40)){put(el,0,'transform .22s ease-out');if(pv)put(pv,n*W(),'transform .22s ease-out');setTimeout(()=>{if(!busy)clean()},230);return}
     busy=true;const t='transform .24s cubic-bezier(.2,.8,.2,1)';put(el,-n*W(),t);put(pv,0,t);
