@@ -528,7 +528,7 @@ body{font-family:"Twemoji Country Flags",system-ui,-apple-system,"Segoe UI",Robo
 #wx:empty{display:none}
 html.noadd .fab{display:none}
  /* the day, laid out like Google Calendar: all-day chips on top, then the hours */
-#sec-cal{overflow-x:clip}#main{touch-action:pan-y}
+#sec-cal{overflow-x:clip}#main{touch-action:pan-y;position:relative}#main .mpv{position:absolute;left:0;right:0;top:0;pointer-events:none}
 #daydlg{position:fixed;inset:0;width:100%!important;max-width:none!important;height:100%;max-height:none!important;top:0!important;left:0!important;margin:0;padding:0;border-radius:0;translate:none;display:none;flex-direction:column;overflow:hidden;background:var(--bg)}
 #daydlg[open]{display:flex}#daydlg::backdrop{background:var(--bg)}
 .dvh{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 6px}
@@ -1139,12 +1139,15 @@ function renderMonth(){
     $('main').innerHTML=h||'<p class=empty>Nothing planned in the next 30 days.</p>';return;
   }
   $('title').textContent=cur.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-  const first=new Date(cur.getFullYear(),cur.getMonth(),1),n=Math.ceil((first.getDay()+new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate())/7);
-  const sea=SEASON(cur.getMonth());
-  const tdy=new Date(),here=tdy.getMonth()===cur.getMonth()&&tdy.getFullYear()===cur.getFullYear();
+  $('main').innerHTML=monthHTML(cur,V);fxKick();
+}
+function monthHTML(c,V){ // one month's framed grid; also drawn beside the current one while swiping
+  const first=new Date(c.getFullYear(),c.getMonth(),1),n=Math.ceil((first.getDay()+new Date(c.getFullYear(),c.getMonth()+1,0).getDate())/7);
+  const sea=SEASON(c.getMonth());
+  const tdy=new Date(),here=tdy.getMonth()===c.getMonth()&&tdy.getFullYear()===c.getFullYear();
   let h='<div class=mg><div class=dows>'+DOW.map((x,i)=>`<div${here&&i===tdy.getDay()?' class=tdw':''}>${x}</div>`).join('')+'</div>';
-  for(let w=0;w<n;w++)h+=weekHTML(new Date(cur.getFullYear(),cur.getMonth(),1-first.getDay()+7*w),V,cur.getMonth());
-  $('main').innerHTML=`<div class="mgf ${sea}">${deco(sea)}${h}</div></div>`;fxKick();
+  for(let w=0;w<n;w++)h+=weekHTML(new Date(c.getFullYear(),c.getMonth(),1-first.getDay()+7*w),V,c.getMonth());
+  return `<div class="mgf ${sea}">${deco(sea)}${h}</div></div>`;
 }
 const when=e=>{const a=pd8(e.start),b=pd8(e.end);
   if(e.allDay==='Y'){const l=new Date(b);l.setDate(l.getDate()-1);return l<=a?a.toLocaleDateString(undefined,DF):a.toLocaleDateString(undefined,DF)+' – '+l.toLocaleDateString(undefined,DF)}
@@ -1193,19 +1196,23 @@ function onSwipe(el,fn){let x0=null,y0=0,t0=0;
   el.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)>=60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<700)fn(dx<0?1:-1)},{passive:true})}
 onSwipe($('daydlg'),n=>{if(!document.querySelector('#edlg[open]'))dvStep(n)});
-/* Month swipe: the month follows your finger; let go past a quarter of the screen (or flick) and it slides away while the next one slides in. */
-(()=>{const m=$('main');let x0=null,y0=0,t0=0,lock=0,dx=0,el=null,busy=false;
-  const tr=(g,t,x)=>{g.style.transition=FXSTILL.matches?'none':t;g.style.transform=x?`translateX(${x}px)`:''};
+/* Month swipe: the month follows your finger with the next (or previous) month right beside it;
+   let go past a quarter of the screen (or flick) and they slide over, otherwise they spring back. */
+(()=>{const m=$('main');let x0=null,y0=0,t0=0,lock=0,dx=0,el=null,pv=null,pn=0,busy=false;
+  const gap=30,W=()=>m.clientWidth+gap,ease=t=>FXSTILL.matches?'none':t;
+  const put=(g,x,t)=>{g.style.transition=ease(t||'none');g.style.transform=`translateX(${x}px)`};
+  const peek=n=>{if(pn===n)return;pv&&pv.remove();pn=n;const d=document.createElement('div');d.className='mpv';d.setAttribute('aria-hidden','true');
+    d.innerHTML=monthHTML(new Date(cur.getFullYear(),cur.getMonth()+n,1),vis());m.appendChild(d);pv=d};
+  const clean=()=>{pv&&pv.remove();pv=null;pn=0};
   m.addEventListener('touchstart',e=>{x0=null;if(view!=='month'||busy||e.touches.length!==1)return;el=m.querySelector('.mgf');if(!el)return;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();lock=0;dx=0},{passive:true});
   m.addEventListener('touchmove',e=>{if(x0==null)return;const X=e.touches[0].clientX-x0,Y=e.touches[0].clientY-y0;
     if(!lock){if(Math.abs(X)<8&&Math.abs(Y)<8)return;lock=Math.abs(X)>Math.abs(Y)*1.2?1:-1} // decide once: sideways swipe or a scroll
-    if(lock<0)return;dx=X;tr(el,'none',dx)},{passive:true});
-  const end=()=>{if(x0==null)return;x0=null;if(lock<1||!el)return;const g=el,w=m.clientWidth,fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>.5;
-    if(Math.abs(dx)<w*.25&&!(fast&&Math.abs(dx)>40)){tr(g,'transform .22s ease-out',0);return}
-    const n=dx<0?1:-1;busy=true;tr(g,'transform .18s ease-in',-n*(w+30));
-    setTimeout(()=>{goMonth(new Date(cur.getFullYear(),cur.getMonth()+n,1));const h=m.querySelector('.mgf');
-      if(h){tr(h,'none',n*(w+30));void h.offsetWidth;tr(h,'transform .26s cubic-bezier(.2,.8,.2,1)',0)}setTimeout(()=>busy=false,260)},180)};
+    if(lock<0)return;dx=X;const n=dx<0?1:-1;peek(n);put(el,dx);put(pv,dx+n*W())},{passive:true});
+  const end=()=>{if(x0==null)return;x0=null;if(lock<1||!el)return;const fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>.5,n=dx<0?1:-1;
+    if(Math.abs(dx)<W()*.25&&!(fast&&Math.abs(dx)>40)){put(el,0,'transform .22s ease-out');if(pv)put(pv,n*W(),'transform .22s ease-out');setTimeout(()=>{if(!busy)clean()},230);return}
+    busy=true;const t='transform .24s cubic-bezier(.2,.8,.2,1)';put(el,-n*W(),t);put(pv,0,t);
+    setTimeout(()=>{clean();goMonth(new Date(cur.getFullYear(),cur.getMonth()+n,1));busy=false},FXSTILL.matches?0:250)};
   m.addEventListener('touchend',end,{passive:true});m.addEventListener('touchcancel',end,{passive:true});
 })();
 const SMILE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.2 2 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.6v.6M15 9.6v.6"/></svg>';
