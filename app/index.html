@@ -527,6 +527,29 @@ body{font-family:"Twemoji Country Flags",system-ui,-apple-system,"Segoe UI",Robo
 /* ---------- forecast ---------- */
 #wx:empty{display:none}
 html.noadd .fab{display:none}
+ /* the day, laid out like Google Calendar: all-day chips on top, then the hours */
+#daydlg{position:fixed;inset:0;width:100%!important;max-width:none!important;height:100%;max-height:none!important;top:0!important;left:0!important;margin:0;padding:0;border-radius:0;translate:none;display:none;flex-direction:column;overflow:hidden;background:var(--bg)}
+#daydlg[open]{display:flex}#daydlg::backdrop{background:var(--bg)}
+.dvh{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 6px}
+.dvh h2{margin:0;font-size:24px;font-weight:600;flex:1}#dvwx{color:var(--mut);font-size:14px;white-space:nowrap}
+.dvb{width:46px;height:46px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;box-shadow:var(--sh);cursor:pointer}
+.dvb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dvd{display:flex;align-items:flex-start;gap:8px;padding:6px 12px 8px 0;border-bottom:1px solid var(--line);box-shadow:0 3px 6px -4px rgba(0,0,0,.35)}
+.dvdate{width:62px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px}.dvdate small{font-size:12px;font-weight:700;color:var(--mut)}
+.dvdate b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:21px;font-weight:500}.dvdate.td small{color:var(--acc)}.dvdate.td b{background:var(--acc);color:var(--onacc)}
+.dvall{flex:1;display:flex;flex-direction:column;gap:4px;padding-top:4px;min-height:42px;min-width:0}
+.dvall .ch{border:0;text-align:left;border-radius:8px;padding:7px 10px;font-weight:600;font-size:14px;background:var(--c);color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dvall .ch.hol{background:color-mix(in srgb,var(--hol) 85%,#000);cursor:default}
+.dvs{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.dvg{position:relative;height:calc(24 * var(--hh));--hh:64px;margin:10px 10px calc(100px + env(safe-area-inset-bottom)) 0}
+.dvg .hr{position:absolute;left:62px;right:0;border-top:1px solid var(--line)}.dvg .hl{position:absolute;left:0;width:54px;text-align:right;font-size:13px;color:var(--mut);transform:translateY(-50%)}
+.dvg .ev2{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;border:0;border-radius:8px;padding:4px 8px;text-align:left;background:var(--c);color:#fff;overflow:hidden;cursor:pointer;line-height:1.2;box-shadow:0 0 0 1px var(--bg)}
+.dvg .ev2 b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;overflow:hidden;overflow-wrap:anywhere}.dvg .ev2 span{display:block;font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dvg .ev2.sm{padding:1px 8px;flex-direction:row;gap:6px;align-items:center}.dvg .ev2.sm b,.dvg .ev2.sm span{display:inline;font-size:12.5px}
+.dvg .now{position:absolute;left:58px;right:0;border-top:2px solid #ea4335;z-index:2}.dvg .now::before{content:'';position:absolute;left:-6px;top:-7px;width:12px;height:12px;border-radius:50%;background:#ea4335}
+.dvadd{position:absolute;display:grid!important}
+.dvslide{animation:dvsl .22s ease-out}.dvslide.bk{animation-name:dvslb}@keyframes dvsl{from{opacity:.3;transform:translateX(40px)}}@keyframes dvslb{from{opacity:.3;transform:translateX(-40px)}}
+@media(prefers-reduced-motion:reduce){.dvslide{animation:none}}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));z-index:40;width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:var(--onacc);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent),0 2px 6px rgba(0,0,0,.3)}
 .fab svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}.fab:active{transform:scale(.93)}
 @media(max-width:720px){.fab{bottom:calc(96px + env(safe-area-inset-bottom))}}
@@ -697,6 +720,10 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
 </div></div>
 
 <dialog id="edlg"><div id="edc"></div></dialog>
+<dialog id="daydlg" aria-labelledby="dvm"><div class="dvh"><button type="button" class="dvb" id="dvx" aria-label="Back to the month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="dvm"></h2><span id="dvwx"></span></div>
+  <div class="dvd"><div class="dvdate" id="dvdate"></div><div class="dvall" id="dvall"></div></div>
+  <div class="dvs" id="dvs"><div class="dvg" id="dvg"></div></div>
+  <button class="fab dvadd" id="dvadd" type="button" aria-label="Add an event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></dialog>
 
 <dialog id="prdlg"><form id="prf"><h2 id="prh"></h2><p class="hint" id="prs" style="margin:2px 0 10px"></p>
   <label class="f">Price<span class="dt"><input type="text" id="prv" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Price each"></span></label>
@@ -1095,7 +1122,9 @@ function deco(s){
     h+=`<svg class="dec${an?' '+an:''}" style="--w:${y==='sun'?56:w}px;--c:${col};--r:${r+ci*57}deg;--d:${(n*.7)%4}s;${c[1]==='L'?'left':'right'}:calc(${dx}px*var(--k));${c[0]==='T'?'top':'bottom'}:calc(${dy}px*var(--k))"><use href="#${y}"/></svg>`}));
   return h+'</div>';
 }
-function render(){
+function render(){if($('daydlg').open)showDay(dvKey); // new or changed events show in the open day too
+  renderMonth()}
+function renderMonth(){
   $('ppl').innerHTML=F.profiles.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<button class="chip pp${hide.has(p.email)?'':' on'}" style="--c:${esc(p.color)}" data-o="${esc(p.email)}" aria-pressed="${!hide.has(p.email)}" title="${esc(statusOf(p).t)}">${avp(p,28)}<span class=pw><span class=nm>${esc(p.name.split(/\s+/).find(w=>/\p{L}/u.test(w))||p.name)}</span>${(w=>w?`<span class="st ${w.k}">${esc(w.t)}</span>`:'')(whereOf(p.email))}</span></button>`).join('')
     +`<button class="chip pp${hide.has('*shared')?'':' on'}" style="--c:${esc(SC())}" data-o="*shared" aria-pressed="${!hide.has('*shared')}" title="Events shared with everyone"><span class=pic style="width:26px;height:26px;background:${esc(SC())};color:${ink(SC())}">${PPL}</span><span class=nm>Shared</span></button>`;
   drawNudge();drawWx();
@@ -1130,11 +1159,40 @@ function showEvent(i){
     `<p class=acts>${can?`<button class="btn p" data-ed="${i}">Edit</button>`:''}<button class=btn data-close>Close</button></p>`;
   openD($('edlg'));
 }
-function showDay(k){
-  const d=WX.by[k],w=d?wmo(d.code):null;
-  $('edc').innerHTML=`<h2>${pd8(k).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h2>`+(d?`<p class=wxline>${w[1]} ${esc(w[2])} · ${deg(d.hi)} / ${deg(d.lo)}${d.pop!=null?' · '+d.pop+'% chance of rain':''}</p>`:'')+(rowsFor(vis(),pd8(k))||'<p class=empty>No events.</p>')+`<p class=acts><button class="btn p" data-add="${k}">+ Event</button><button class=btn data-close>Close</button></p>`;
-  openD($('edlg'));
+/* Day view, like Google Calendar: the hours down the side, events as blocks at their times (side by side when they overlap).
+   Swipe sideways for the next or previous day. */
+let dvKey='';
+function showDay(k,dir){
+  dvKey=k;selDay=k;const d=pd8(k),td=k===key(new Date()),V=vis().filter(x=>key(x.sa)<=k&&key(x.sb)>=k),wx=WX.by[k],w=wx?wmo(wx.code):null;
+  $('dvm').textContent=d.toLocaleDateString(undefined,{month:'long'})+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'');
+  $('dvwx').textContent=w?`${w[1]} ${deg(wx.hi)} / ${deg(wx.lo)}`:'';
+  $('dvdate').className='dvdate'+(td?' td':'');$('dvdate').innerHTML=`<small>${d.toLocaleDateString(undefined,{weekday:'short'}).toUpperCase()}</small><b>${d.getDate()}</b>`;
+  const col=x=>x.e.shared==='Y'?SC():prof(x.e.owner).color;
+  $('dvall').innerHTML=V.filter(x=>x.hol||x.bar).map(x=>x.hol?`<span class="ch hol">${esc(x.e.title)}</span>`:`<button type=button class=ch data-i="${x.i}" style="--c:${esc(col(x))}">${esc(x.e.title)}</button>`).join('');
+  const d0=d.getTime(),d1=d0+864e5,ev=V.filter(x=>!x.hol&&!x.bar).map(x=>({x,s:Math.max(0,(x.a-d0)/6e4),f:Math.min(1440,(Math.min(+x.b,d1)-d0)/6e4)})).map(o=>(o.f=Math.max(o.f,o.s+15),o)).sort((p,q)=>p.s-q.s||q.f-p.f);
+  // overlapping events share the width: each cluster gets as many columns as it needs at its busiest
+  let cl=[],end=-1;ev.forEach(o=>{if(o.s>=end)cl.push([]);cl[cl.length-1].push(o);end=Math.max(end,o.f)});
+  cl.forEach(c=>{const cols=[];c.forEach(o=>{let i=cols.findIndex(e=>e<=o.s);if(i<0)i=cols.push(0)-1;cols[i]=o.f;o.c=i});c.forEach(o=>o.n=cols.length)});
+  let h='';for(let i=1;i<24;i++)h+=`<div class=hr style="top:calc(${i} * var(--hh))"></div><span class=hl style="top:calc(${i} * var(--hh))">${pad(i)}:00</span>`;
+  h+=ev.map(o=>{const sm=o.f-o.s<45,ttl=esc(o.x.e.title),t=tm(o.x.a)+' – '+tm(o.x.b);
+    return `<button type=button class="ev2${sm?' sm':''}" data-i="${o.x.i}" style="--c:${esc(col(o.x))};top:calc(${o.s/60} * var(--hh));height:calc(${(o.f-o.s)/60} * var(--hh) - 2px);left:calc(62px + (100% - 62px) * ${o.c/o.n});width:calc((100% - 62px) / ${o.n} - 3px)"><b>${ttl}</b><span>${o.x.e.location?esc(o.x.e.location):t}</span></button>`}).join('');
+  if(td){const n=new Date();h+=`<div class=now style="top:calc(${(n.getHours()*60+n.getMinutes())/60} * var(--hh))"></div>`}
+  $('dvg').innerHTML=h;
+  if(dir){const g=$('dvg');g.classList.remove('dvslide','bk');void g.offsetWidth;g.classList.add('dvslide');if(dir<0)g.classList.add('bk')}
+  if(!$('daydlg').open){openD($('daydlg')); // opening: start near now (today) or just before the first event; later redraws keep the scroll
+    const hh=$('dvg').getBoundingClientRect().height/24,first=ev.length?ev[0].s/60:7,at=ev.length?first-.5:td?new Date().getHours()-1:7;$('dvs').scrollTop=Math.max(0,at*hh)}
 }
+const dvStep=n=>{const d=pd8(dvKey);d.setDate(d.getDate()+n);showDay(key(d),n)};
+$('dvx').onclick=()=>$('daydlg').close();
+$('dvadd').onclick=()=>{selDay=dvKey;newEvent()};
+$('daydlg').onclick=e=>{const t=e.target.closest('[data-i]');if(t)showEvent(+t.dataset.i)};
+/* a sideways swipe: quick, mostly horizontal, at least 60px */
+function onSwipe(el,fn){let x0=null,y0=0,t0=0;
+  el.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  el.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Math.abs(dx)>=60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<700)fn(dx<0?1:-1)},{passive:true})}
+onSwipe($('daydlg'),n=>{if(!document.querySelector('#edlg[open]'))dvStep(n)});
+onSwipe($('main'),n=>{if(view!=='month')return;goMonth(new Date(cur.getFullYear(),cur.getMonth()+n,1));const g=document.querySelector('#main .mg');if(g){g.classList.add('dvslide');if(n<0)g.classList.add('bk')}});
 const SMILE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.2 2 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.6v.6M15 9.6v.6"/></svg>';
 const emoBtn=id=>`<button type=button class=emo data-for=${id} aria-label="Add an emoji" title="Add an emoji">${SMILE}</button>`;
 function editEvent(i,kind){
@@ -1200,9 +1258,10 @@ $('edc').onclick=e=>{const t=e.target.closest('button,[data-i]');if(!t)return;
   else if(t.dataset.del!==undefined)delEv(+t.dataset.del,t);
   else if(t.dataset.add){selDay=t.dataset.add;newEvent()}
   else if(t.dataset.i!==undefined){showEvent(+t.dataset.i)}};
-$('main').onclick=e=>{const i=e.target.closest('[data-i]'),d=e.target.closest('[data-d]');
-  if(i)showEvent(+i.dataset.i);
-  else if(d){selDay=d.dataset.d;showDay(d.dataset.d)}};
+$('main').onclick=e=>{const i=e.target.closest('[data-i]'),d=e.target.closest('[data-d]'),wk=e.target.closest('.wk');
+  if(view!=='month'){if(i)showEvent(+i.dataset.i);return}
+  if(wk){const r=wk.getBoundingClientRect(),c=Math.max(0,Math.min(6,Math.floor((e.clientX-r.left)/(r.width/7)))),cell=wk.querySelectorAll('.dc')[c];if(cell){showDay(cell.dataset.d);return}}
+  if(i)showEvent(+i.dataset.i);else if(d)showDay(d.dataset.d)};
 function goMonth(d){cur=new Date(d.getFullYear(),d.getMonth(),1);const t=new Date();selDay=(cur.getFullYear()===t.getFullYear()&&cur.getMonth()===t.getMonth())?key(t):key(cur);view='month';render()}
 $('prev').onclick=()=>goMonth(new Date(cur.getFullYear(),cur.getMonth()-1,1));
 $('next').onclick=()=>goMonth(new Date(cur.getFullYear(),cur.getMonth()+1,1));
