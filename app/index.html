@@ -528,6 +528,7 @@ body{font-family:"Twemoji Country Flags",system-ui,-apple-system,"Segoe UI",Robo
 #wx:empty{display:none}
 html.noadd .fab{display:none}
  /* the day, laid out like Google Calendar: all-day chips on top, then the hours */
+#sec-cal{overflow-x:clip}#main{touch-action:pan-y}
 #daydlg{position:fixed;inset:0;width:100%!important;max-width:none!important;height:100%;max-height:none!important;top:0!important;left:0!important;margin:0;padding:0;border-radius:0;translate:none;display:none;flex-direction:column;overflow:hidden;background:var(--bg)}
 #daydlg[open]{display:flex}#daydlg::backdrop{background:var(--bg)}
 .dvh{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 6px}
@@ -1192,7 +1193,21 @@ function onSwipe(el,fn){let x0=null,y0=0,t0=0;
   el.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)>=60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<700)fn(dx<0?1:-1)},{passive:true})}
 onSwipe($('daydlg'),n=>{if(!document.querySelector('#edlg[open]'))dvStep(n)});
-onSwipe($('main'),n=>{if(view!=='month')return;goMonth(new Date(cur.getFullYear(),cur.getMonth()+n,1));const g=document.querySelector('#main .mg');if(g){g.classList.add('dvslide');if(n<0)g.classList.add('bk')}});
+/* Month swipe: the month follows your finger; let go past a quarter of the screen (or flick) and it slides away while the next one slides in. */
+(()=>{const m=$('main');let x0=null,y0=0,t0=0,lock=0,dx=0,el=null,busy=false;
+  const tr=(g,t,x)=>{g.style.transition=FXSTILL.matches?'none':t;g.style.transform=x?`translateX(${x}px)`:''};
+  m.addEventListener('touchstart',e=>{x0=null;if(view!=='month'||busy||e.touches.length!==1)return;el=m.querySelector('.mgf');if(!el)return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();lock=0;dx=0},{passive:true});
+  m.addEventListener('touchmove',e=>{if(x0==null)return;const X=e.touches[0].clientX-x0,Y=e.touches[0].clientY-y0;
+    if(!lock){if(Math.abs(X)<8&&Math.abs(Y)<8)return;lock=Math.abs(X)>Math.abs(Y)*1.2?1:-1} // decide once: sideways swipe or a scroll
+    if(lock<0)return;dx=X;tr(el,'none',dx)},{passive:true});
+  const end=()=>{if(x0==null)return;x0=null;if(lock<1||!el)return;const g=el,w=m.clientWidth,fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>.5;
+    if(Math.abs(dx)<w*.25&&!(fast&&Math.abs(dx)>40)){tr(g,'transform .22s ease-out',0);return}
+    const n=dx<0?1:-1;busy=true;tr(g,'transform .18s ease-in',-n*(w+30));
+    setTimeout(()=>{goMonth(new Date(cur.getFullYear(),cur.getMonth()+n,1));const h=m.querySelector('.mgf');
+      if(h){tr(h,'none',n*(w+30));void h.offsetWidth;tr(h,'transform .26s cubic-bezier(.2,.8,.2,1)',0)}setTimeout(()=>busy=false,260)},180)};
+  m.addEventListener('touchend',end,{passive:true});m.addEventListener('touchcancel',end,{passive:true});
+})();
 const SMILE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.2 2 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.6v.6M15 9.6v.6"/></svg>';
 const emoBtn=id=>`<button type=button class=emo data-for=${id} aria-label="Add an emoji" title="Add an emoji">${SMILE}</button>`;
 function editEvent(i,kind){
