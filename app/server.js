@@ -14,6 +14,7 @@ const HEAD = {
   Lists: ['id', 'name', 'kind', 'owner', 'created', 'date', 'event'],
   Board: ['id', 'kind', 'text', 'done', 'color', 'assignee', 'due', 'by', 'created', 'updated'],
   ListItems: ['id', 'list', 'text', 'done', 'assignee', 'addedBy', 'created', 'qty'],
+  Trips: ['id', 'list', 'name', 'at', 'by', 'total', 'items'],
   Meals: ['id', 'container', 'name', 'created', 'frozen', 'moved', 'loc', 'addedBy', 'movedAt'],
   Config: ['key', 'value'],
   Events: ['sourceKey', 'owner', 'id', 'title', 'start', 'end', 'allDay', 'location'],
@@ -622,6 +623,9 @@ async function inviteMember(email) {
 
 // ---------- shopping lists: one per trip, named for the store, with an optional planned date ----------
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+async function getTrips() { // newest first; the archive is only read when someone opens it
+  return (await rows_('Trips')).map(t => { let items = []; try { items = JSON.parse(t.items || '[]'); } catch (e) { } return Object.assign({}, t, { items, total: +t.total || 0 }); }).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200);
+}
 async function getLists() { const [l, i] = (await manyR_(['Lists', 'ListItems'])).map(a => a.map(x => x.o)); return { lists: l.filter(x => x.kind !== 'todo'), items: i, prices: prices_(await cfgGet_('prices')) }; } // old to-do lists stay in the sheet but are not shown
 function listOp_(op, a) {
   const me = me_(), now = new Date().toISOString(), nid = () => uuid_().slice(0, 8), t = (v, n) => clip_(v, n);
@@ -649,6 +653,7 @@ function listOp_(op, a) {
     if (op === 'setItem') {
       const x = await byKey_('ListItems', a.id); if (!x) return true;
       const i = x.o;
+      if (a.list != null && a.list !== i.list) { if (!(await byKey_('Lists', a.list))) throw new Error('That list no longer exists.'); i.list = a.list; } // moved to another list
       Object.assign(i, a.done != null ? { done: a.done ? 'Y' : 'N' } : {}, a.assignee != null ? { assignee: t(a.assignee, 120) } : {}, a.text != null ? { text: t(a.text, 200) || i.text } : {}, a.qty != null ? { qty: qty_(a.qty) } : {});
       await putRow_('ListItems', x.r, i); return true;
     }
@@ -656,6 +661,15 @@ function listOp_(op, a) {
     if (op === 'clearDone') {
       const I = await rows_('ListItems'); if (I.some(i => i.list === a.list && i.done === 'Y')) await write_('ListItems', I.filter(i => !(i.list === a.list && i.done === 'Y')));
       return true;
+    }
+    if (op === 'complete') { // the trip is done: what was in the cart goes to the archive, what wasn't stays on the list
+      const x = await byKey_('Lists', a.list); if (!x) throw new Error('That list no longer exists.');
+      const I = await rows_('ListItems'), got = I.filter(i => i.list === a.list && i.done === 'Y'); if (!got.length) throw new Error('Nothing is in the cart yet.');
+      const pr = a.prices || {}, money = v => { v = Math.round(+v * 100) / 100; return v > 0 && v < 1e5 ? v : 0; };
+      const items = got.map(i => ({ t: i.text, q: +i.qty || 1, p: money(pr[i.id]) }));
+      const trip = { id: nid(), list: a.list, name: x.o.name, at: now, by: me, total: String(Math.round(items.reduce((s, i) => s + i.p * i.q, 0) * 100) / 100), items: JSON.stringify(items) };
+      await addRows_('Trips', [trip]); await write_('ListItems', I.filter(i => !(i.list === a.list && i.done === 'Y')));
+      return Object.assign(trip, { items, total: +trip.total });
     }
     throw new Error('Unknown list action.');
   });
@@ -834,7 +848,7 @@ async function savePlaces(list) {
 // ---------- the list of everything the page may ask for ----------
 const API = { getSources, saveSources, getFamily, getHousehold, savePrefs, saveProfile, googleProfile, syncMe, getRecipes, saveRecipe, deleteRecipe,
   saveEvent, deleteEvent, setSharedColor, saveSharedEvent, deleteSharedEvent, syncShared, searchPlaces, setWeatherPlace, getForecast, getInvite, inviteMember,
-  getLists, listOp, savePrice, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
+  getLists, getTrips, listOp, savePrice, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
 window.AUTH = AUTH;
 window.SRV = { call(fn, args) {
   const f = API[fn];

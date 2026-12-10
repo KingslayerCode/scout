@@ -249,6 +249,14 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .ltot{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;margin-right:2px}.ltot small{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;opacity:.7}.ltot b{font-size:22px;font-variant-numeric:tabular-nums}
 .li{transition:opacity .22s ease,transform .22s ease}.li.going{opacity:0;transform:translateX(30px) scale(.97)}.li.back{opacity:0;transform:translateX(-24px)}
 .lp{cursor:pointer}.lp.set{color:var(--ink)}
+.li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.li.held{transform:scale(.97);background:color-mix(in srgb,var(--acc) 18%,var(--soft))}
+.ldone{width:100%;margin-top:16px;min-height:52px;font-size:16px;gap:8px}.ldone svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.mvl{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}.mvb{justify-content:flex-start;gap:10px;min-height:50px;font-size:16px}.mvb .ldot{background:var(--lc)}
+.ln.lpast{opacity:.85}.ltrips{padding:6px 0}
+.trp+.trp{border-top:1px solid var(--line)}.trh{width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.trd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trd b{font-size:17px}.trd small{color:var(--mut);font-size:13px}.trt{font-weight:700;font-size:16px}
+.trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s}.trp.open .trh svg{transform:rotate(180deg)}
+.tri{list-style:none;margin:0;padding:0 18px 14px}.tri li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}.tri i{color:var(--mut);font-style:normal}
 .lall{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:18px;border-radius:16px;background:color-mix(in srgb,var(--lc) 14%,var(--card));color:var(--lc);font-weight:700;font-size:17px}.lall span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lc);color:#fff;font-size:16px}
 .lem{padding:28px 12px}
 .lempty{text-align:center;padding:36px 20px!important}.lempty .lbig{margin:0 auto 12px;width:64px;height:64px;border-radius:20px}.lempty .lbig svg{width:34px;height:34px}.lempty h2{margin:0 0 6px;font-size:22px}
@@ -726,6 +734,7 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
   <div class="dvs" id="dvs"><div class="dvg" id="dvg"></div></div>
   <button class="fab dvadd" id="dvadd" type="button" aria-label="Add an event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></dialog>
 
+<dialog id="mvdlg"><h2 id="mvh"></h2><div id="mvl" class="mvl"></div><p class="acts"><button class="btn" type="button" id="mvx">Cancel</button></p></dialog>
 <dialog id="prdlg"><form id="prf"><h2 id="prh"></h2><p class="hint" id="prs" style="margin:2px 0 10px"></p>
   <label class="f">Price<span class="dt"><input type="text" id="prv" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Price each"></span></label>
   <p class="hint" id="prm"></p>
@@ -1672,7 +1681,7 @@ const byC=(a,b)=>String(a.created).localeCompare(String(b.created));
 const curList=()=>L.lists.find(l=>l.id===L.cur);
 const STORES=['Costco','Walmart','Co-op'],SCOL={costco:'#e5484d',walmart:'#3e63dd','co-op':'#30a46c'},OCOL=['#f76b15','#8e4ec6','#12a594','#d6409f'];
 const lcol=l=>SCOL[String(l.name).trim().toLowerCase()]||OCOL[hsh(String(l.name).toLowerCase())%OCOL.length];
-const setLists=r=>{if(r.prices)L.prices=r.prices;const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list));L.loaded=true;L.t=Date.now();if(!curList())L.cur=L.lists[0]?L.lists[0].id:''};
+const setLists=r=>{if(r.prices)L.prices=r.prices;const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list));L.loaded=true;L.t=Date.now();if(!curList()&&L.cur!=='__past')L.cur=L.lists[0]?L.lists[0].id:''};
 function tripDays(l){return l.date?Math.round((pd8(l.date)-today0())/864e5):null}
 const tripRank=l=>{const n=tripDays(l);return n==null?1:n<0?2:0};
 const tripOrder=(a,b)=>tripRank(a)-tripRank(b)||(tripRank(a)===0?String(a.date).localeCompare(b.date):tripRank(a)===2?String(b.date).localeCompare(a.date):0)||byC(a,b);
@@ -1693,9 +1702,46 @@ function suggest(l){ // the things this household buys most, that are not alread
   L.items.forEach(i=>{const k=i.text.trim().toLowerCase();if(!k||on.has(k))return;c[k]=(c[k]||0)+1;lab[k]=lab[k]||i.text.trim()});
   return Object.keys(c).filter(k=>c[k]>1||L.items.length<40).sort((a,b)=>c[b]-c[a]||a.localeCompare(b)).slice(0,8).map(k=>lab[k]);
 }
+/* Past trips: each completed trip, newest first, with what was bought and what it came to. Tap one to see its items. */
+function drawTrips(){
+  const T=L.trips;
+  if(!T){$('lbody').innerHTML='<div class="skel skcard"></div>';loadTrips();return}
+  if(!T.length){$('lbody').innerHTML=`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>No past trips yet</h2><p class=hint>When you finish shopping, tap “Complete trip” under the cart. The trip is saved here.</p></div>`;return}
+  const day=t=>new Date(t.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:new Date(t.at).getFullYear()!==new Date().getFullYear()?'numeric':undefined});
+  $('lbody').innerHTML=`<div class="card lcard ltrips">`+T.map(t=>{const open=L.openTrip===t.id,n=t.items.reduce((a,i)=>a+(+i.q||1),0);
+    return `<div class="trp${open?' open':''}"><button class=trh data-trip="${esc(t.id)}" aria-expanded="${open}"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${CHEV}</button>`
+      +(open?`<ul class=tri>${t.items.map(i=>`<li><span>${esc(i.t)}${i.q>1?` <i>×${i.q}</i>`:''}</span><span>${i.p?money(i.p*i.q):''}</span></li>`).join('')}</ul>`:'')+`</div>`}).join('')+`</div>`;
+}
+async function loadTrips(){try{L.trips=await run('getTrips');cacheSave()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
+async function completeTrip(){
+  const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
+  const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));
+  L.items=L.items.filter(i=>!(i.list===l.id&&i.done==='Y'));L.sure='';drawLists();cacheSave();
+  try{const t=await lop('complete',{list:l.id,prices});L.trips=[t].concat(L.trips||[]);drawLists();cacheSave();toast(`Trip saved to Past trips${t.total?' · '+money(t.total):''}`)}
+  catch(e){toast(e.message||'Could not complete the trip');L.t=0;loadLists()}
+}
+/* press and hold an item that isn't in the cart yet to move it to another list */
+let MV=null;
+function openMove(i){const others=L.lists.filter(x=>x.id!==i.list);if(!others.length){toast('Make another list first');return}
+  MV=i;$('mvh').textContent=`Move “${i.text}” to`;$('mvl').innerHTML=others.map(x=>`<button type=button class="btn mvb" data-mv="${esc(x.id)}" style="--lc:${lcol(x)}"><i class=ldot></i>${esc(x.name)}</button>`).join('');openD($('mvdlg'))}
+$('mvl').onclick=async e=>{const b=e.target.closest('[data-mv]');if(!b||!MV)return;const i=MV,from=i.list,to=b.dataset.mv;MV=null;$('mvdlg').close();
+  i.list=to;drawLists();cacheSave();try{await lop('setItem',{id:i.id,list:to});toast(`Moved to ${(L.lists.find(x=>x.id===to)||{}).name||'the other list'}`)}catch(e){i.list=from;drawLists();toast(e.message||'Could not move it')}};
+$('mvx').onclick=()=>{MV=null;$('mvdlg').close()};
+(()=>{const lb=$('lbody');let tm=0,x0=0,y0=0,fired=false;const stop=()=>{clearTimeout(tm);tm=0};
+  lb.addEventListener('pointerdown',e=>{fired=false;const li=e.target.closest('.li:not(.done)');if(!li||e.target.closest('.lqb,.ib,.ck'))return;
+    const b=li.querySelector('.tx[data-t]'),i=b&&L.items.find(x=>x.id===b.dataset.t);if(!i)return;x0=e.clientX;y0=e.clientY;
+    tm=setTimeout(()=>{tm=0;fired=true;swallow();li.classList.add('held');setTimeout(()=>li.classList.remove('held'),300);openMove(i)},500)});
+  lb.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
+  ['pointerup','pointercancel','pointerleave'].forEach(k=>lb.addEventListener(k,stop));
+  // letting go after the hold makes a click wherever the finger is, by then on the Move window's backdrop: swallow that one click
+  const swallow=()=>{const t0=Date.now(),h=e=>{document.removeEventListener('click',h,true);if(Date.now()-t0<1500){e.stopPropagation();e.preventDefault()}};document.addEventListener('click',h,true);setTimeout(()=>document.removeEventListener('click',h,true),1500)};
+  lb.addEventListener('contextmenu',e=>{if(e.target.closest('.li'))e.preventDefault()});
+})();
 function drawLists(){
   const had=document.activeElement&&document.activeElement.id==='lin',draft=$('lin')?$('lin').value:'';
-  $('ltabs').innerHTML=L.lists.map(x=>{const w=tripWhen(x);return `<button class="ln${x.id===L.cur?' on':''}" data-l="${esc(x.id)}" style="--lc:${lcol(x)}"><i class=ldot></i><span class=nm>${esc(x.name)}</span>${w?`<small class="${w.n<0?'past':''}">${esc(w.short)}</small>`:''}<b>${nOpen(x)||''}</b></button>`}).join('');
+  $('ltabs').innerHTML=L.lists.map(x=>{const w=tripWhen(x);return `<button class="ln${x.id===L.cur?' on':''}" data-l="${esc(x.id)}" style="--lc:${lcol(x)}"><i class=ldot></i><span class=nm>${esc(x.name)}</span>${w?`<small class="${w.n<0?'past':''}">${esc(w.short)}</small>`:''}<b>${nOpen(x)||''}</b></button>`}).join('')
+    +`<button class="ln lpast${L.cur==='__past'?' on':''}" data-l="__past" style="--lc:var(--mut)"><i class=ldot></i><span class=nm>Past trips</span><b>${(L.trips||[]).length||''}</b></button>`;
+  if(L.cur==='__past'){drawTrips();return}
   const l=curList();
   if(!l){$('lbody').innerHTML=`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>Plan your first shopping trip</h2><p class=hint>Pick a store. Add a date if you know when you're going.</p><p class=acts style="justify-content:center"><button class="btn p" data-q="Costco">Costco</button>${STORES.slice(1).map(s=>`<button class=btn data-q="${s}">${s}</button>`).join('')}<button class=btn data-other>Other</button></p></div>`;return}
   const its=L.items.filter(i=>i.list===l.id),op=its.filter(i=>i.done!=='Y').sort(byC),dn=its.filter(i=>i.done==='Y').sort(byC),pct=its.length?Math.round(dn.length/its.length*100):0,w=tripWhen(l),em=lead({title:l.name});
@@ -1709,7 +1755,7 @@ function drawLists(){
     `<form id=ladd><input type=text id=lin placeholder="Add an item" autocapitalize=sentences autocomplete=off enterkeyhint=done aria-label="New item">${emoBtn('lin')}<button class="btn p">Add</button></form>`+
     (sg.length?`<div class=lsg aria-label="Often bought"><span>Often</span>${sg.map(t=>`<button class=chip data-s="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:'')+
     (op.length?`<div class=lsec><h3>To get<b>${op.length}</b></h3>${op.map(row).join('')}</div>`:its.length?`<div class=lall><span>✓</span>Everything is in the cart</div>`:`<p class="empty lem">Nothing here yet. Add your first item above.</p>`)+
-    (dn.length?`<div class="lsec cart${L.fold?' fold':''}"><h3><button class=lfold data-fold aria-expanded="${!L.fold}">In the cart<b>${dn.length}</b>${CHEV}</button><button class=lk data-clr>Clear</button></h3>${L.fold?'':dn.map(row).join('')}</div>`:'')+`</div></div>`;
+    (dn.length?`<div class="lsec cart${L.fold?' fold':''}"><h3><button class=lfold data-fold aria-expanded="${!L.fold}">In the cart<b>${dn.length}</b>${CHEV}</button><button class=lk data-clr>Clear</button></h3>${L.fold?'':dn.map(row).join('')}</div><button class="btn p ldone" data-done>${TICK}<span>${L.sure===l.id?'Tap again to complete the trip':'Complete trip'}</span></button>`:'')+`</div></div>`;
   if(draft)$('lin').value=draft;if(had)$('lin').focus();
 }
 /* rough prices in CAD at Walmart, scaled for the store; items we don't know are about $5. Bulk sizes make Costco items cost more each. */
@@ -1770,10 +1816,12 @@ async function setItem(it,patch){
   if(String(it.id).startsWith('tmp'))return;
   try{await lop('setItem',{id:it.id,...patch})}catch(e){toast('Could not save that change');L.t=0;loadLists()}
 }
-$('ltabs').onclick=e=>{const b=e.target.closest('[data-l]');if(b){L.cur=b.dataset.l;drawLists()}};
+$('ltabs').onclick=e=>{const b=e.target.closest('[data-l]');if(b){L.cur=b.dataset.l;if(L.cur==='__past')L.trips=L.trips||null,loadTrips();drawLists()}};
 $('lbody').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const it=id=>L.items.find(i=>i.id===id);
   const pr=e.target.closest('[data-pr]');if(pr){const i=it(pr.dataset.pr);if(i)openPrice(i);return}
+  if(b.dataset.trip){L.openTrip=L.openTrip===b.dataset.trip?'':b.dataset.trip;drawLists();return}
+  if(b.dataset.done!==undefined){const l=curList();if(L.sure!==l.id){L.sure=l.id;drawLists();clearTimeout(L.st);L.st=setTimeout(()=>{L.sure='';if(sec('lists'))drawLists()},4000);return}completeTrip();return}
   if(b.dataset.q)newList(b.dataset.q);
   else if(b.dataset.other!==undefined)editList(null,true);
   else if(b.dataset.s){addItems(L.cur,[b.dataset.s])}
@@ -1951,7 +1999,7 @@ let revBusy=false,revLast=0;
 const REFRESH={
   family:()=>reloadF().catch(()=>{}),
   board:()=>loadBoard(true),
-  lists:()=>{L.t=0;if(sec('lists'))return loadLists();return run('getLists').then(r=>{if(!pend){setLists(r);cacheSave()}}).catch(()=>{})},
+  lists:()=>{L.t=0;if(L.cur==='__past')loadTrips();if(sec('lists'))return loadLists();return run('getLists').then(r=>{if(!pend){setLists(r);cacheSave()}}).catch(()=>{})},
   meals:()=>{M.t=0;if(DD.on)return;if(sec('meals'))return loadMeals();return run('getMeals').then(r=>{if(!pend){M.meals=r.meals;M.cfg=r.config;M.loaded=true;M.t=Date.now();cacheSave()}}).catch(()=>{})},
   rec:()=>{R.t=0;if(R.loaded&&sec('rec'))return loadRecipes();R.loaded=false}};
 async function revTick(){
