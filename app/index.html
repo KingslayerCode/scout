@@ -256,6 +256,10 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .nwl{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-direction:column;gap:14px}.nwl li{display:flex;gap:12px;align-items:flex-start}
 .nwi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;font-weight:800;background:color-mix(in srgb,var(--acc) 22%,var(--soft));color:var(--acc)}
 .nwl b{font-size:16px}.nwl p{margin:2px 0 0;color:var(--mut);font-size:14.5px;line-height:1.4}
+#rcdlg{background:linear-gradient(var(--card),var(--card)),var(--bg)} /* it opens over the trip editor: keep that from showing through */
+.rcb h3{margin:14px 0 6px}.rcr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}.rcr input[type=checkbox]{width:20px;height:20px;flex:none}
+.rcr>span:not(.rcp){flex:1;min-width:0;display:flex;flex-direction:column}.rcr small{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rcp{font-weight:700;white-space:nowrap}.rcp s{color:var(--mut);font-weight:400}
+.rcn{flex:1;min-width:0;margin:0}#rcbtn{cursor:pointer}
 .trtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}.trtop h2{margin:0;font-size:22px}
 #lpast svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}#lpast[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}.trh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.teh{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.3px;margin-bottom:-2px}.teh span{padding-left:4px}.ter .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.ter .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ltrips{padding:6px 0}
@@ -744,9 +748,11 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
 <dialog id="newsdlg" aria-labelledby="nwh"><h2 id="nwh"></h2><ul id="nwl" class="nwl"></ul><p class="acts"><button class="btn p" type="button" id="nwok">Got it</button></p></dialog>
 <dialog id="tedlg"><form id="tef"><h2 id="teh"></h2>
   <label class="f">Day of the trip<span class="dt"><input type="date" id="ted" required></span></label>
-  <h3>Items</h3><div id="tei" class="tei"></div><button type="button" class="btn" id="teadd">+ Add item</button>
+  <h3>Items</h3><div id="tei" class="tei"></div><div class="grp"><button type="button" class="btn" id="teadd">+ Add item</button><label class="btn" id="rcbtn"><input type="file" id="rcfile" accept="application/pdf,.pdf" hidden>🧾 Scan receipt (PDF)</label></div>
   <p class="hint" id="temsg"></p>
   <p class="acts"><button class="btn p" type="submit">Save</button><button class="btn" type="button" id="tex">Cancel</button><button class="btn d" type="button" id="tedel">Delete trip</button></p></form></dialog>
+<dialog id="rcdlg" aria-labelledby="rch"><h2 id="rch">From the receipt</h2><div id="rcb" class="rcb"></div>
+  <p class="acts"><button class="btn p" type="button" id="rcok">Apply</button><button class="btn" type="button" id="rcx">Cancel</button></p></dialog>
 <dialog id="mvdlg"><h2 id="mvh"></h2><div id="mvl" class="mvl"></div><p class="acts"><button class="btn" type="button" id="mvx">Cancel</button></p></dialog>
 <dialog id="prdlg"><form id="prf"><h2 id="prh"></h2><p class="hint" id="prs" style="margin:2px 0 10px"></p>
   <label class="f">Price<span class="dt"><input type="text" id="prv" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Price each"></span></label>
@@ -1788,6 +1794,74 @@ $('tef').onsubmit=e=>{e.preventDefault();teRead();const [y,m,d]=$('ted').value.s
   learn.forEach(i=>{const k=pKey(i.t,TE.name);L.prices=Object.assign({},L.prices,{[k]:i.p});mut('savePrice',k,i.p).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})});
   putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p})=>({t,q,p}))})};
 $('tedel').onclick=()=>{if($('tedel').dataset.sure){putTrip({id:TE.id,del:true});return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
+/* ---- Receipts: read a PDF receipt (Costco, Walmart, Co-op e-receipts) right on the phone, no outside service.
+   pdf.js pulls the text out, lines are rebuilt from where the words sit, and each line with a price becomes an item.
+   Then each item is matched to what's already on the trip. Nothing changes until the review is applied. ---- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfP=null;
+const loadPdf=()=>pdfP||(pdfP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';
+  sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';ok(window.pdfjsLib)};sc.onerror=()=>{pdfP=null;no(new Error('Could not load the receipt reader. Check your connection.'))};document.head.appendChild(sc)}));
+async function pdfLines(file){
+  const lib=await loadPdf(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[];
+  for(let n=1;n<=Math.min(doc.numPages,10);n++){const tc=await (await doc.getPage(n)).getTextContent(),rows=[];
+    tc.items.filter(t=>t.str.trim()).forEach(t=>{const y=t.transform[5],x=t.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,w:[]});r.w.push({x,s:t.str})});
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>out.push(r.w.sort((a,b)=>a.x-b.x).map(w=>w.s).join(' ').replace(/\s+/g,' ').trim()))}
+  return out;
+}
+const RSKIP=/\b(sub-?total|total|tax|gst|pst|hst|balance|change|cash|visa|master ?card|amex|debit|credit|tend(er)?|approved|auth|card|ref(erence)?|member|items? sold|number of items|payment|account|savings total|you saved|points|rounding)\b/i;
+const RFEE=/\b(deposit|env(ironmental)? fee|eco fee|recycl\w*|bottle dep|crf)\b/i,ROFF=/\b(tpd|instant savings|coupon|discount|promo|rollback|price ?match|savings)\b/i;
+const ABBR={ks:'kirkland',kirk:'kirkland',org:'organic',gv:'great value',chkn:'chicken',chk:'chicken',brst:'breast',bnls:'boneless',sknls:'skinless',thgh:'thigh',thghs:'thighs',grnd:'ground',gr:'ground',bf:'beef',pk:'pork',mlk:'milk',chs:'cheese',chse:'cheese',mozz:'mozzarella',ched:'cheddar',yog:'yogurt',ygrt:'yogurt',bnna:'banana',strwb:'strawberries',straw:'strawberries',blueb:'blueberries',apl:'apple',pot:'potatoes',pots:'potatoes',tom:'tomatoes',onn:'onion',lett:'lettuce',brd:'bread',btr:'butter',crm:'cream',sr:'sour',wtr:'water',sprk:'sparkling',twl:'towel',twls:'towels',tp:'toilet paper',det:'detergent',laun:'laundry',crl:'cereal',oj:'orange juice',ckies:'cookies',frz:'frozen',veg:'vegetables',pb:'peanut butter',wht:'white',ww:'whole wheat'};
+const tidyName=n=>n.toLowerCase().split(' ').map(w=>ABBR[w]||w).join(' ').replace(/\b\d+(\.\d+)?\s*(g|kg|ml|l|lb|ct|pk|rl|oz)\b/gi,'').replace(/\s+/g,' ').trim().replace(/^./,c=>c.toUpperCase());
+function parseReceipt(lines){
+  const items=[];let total=0,date='',pend=null;
+  for(const raw of lines){
+    if(!date){const m=raw.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/)||raw.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/);
+      if(m){const d=m[1].length===4?new Date(+m[1],m[2]-1,+m[3]):new Date(m[3].length===2?2000+ +m[3]:+m[3],m[1]-1,+m[2]);if(!isNaN(d)&&d.getFullYear()>2000)date=key(d)}} // shortcut: reads 12/08 as Dec 8 (North American order)
+    const at=raw.match(/^\s*(\d{1,2})\s*(?:@|at)\s*\$?(\d+\.\d{2})\s*$/i);
+    if(at){const q=+at[1],u=+at[2],pv=items[items.length-1];if(pv&&Math.abs(pv.amt-q*u)<.02)pv.q=q;else pend={q,u};continue} // "2 @ 3.47": the line above if it adds up, else the next one
+    const pm=raw.match(/(-?)\$?(\d{1,4}\.\d{2})\s*(-?)\s*[A-Z]{0,2}\s*$/);if(!pm)continue;
+    const amt=+pm[2]*(pm[1]||pm[3]?-1:1),txt=raw.slice(0,pm.index).trim();
+    if(/\btotal\b/i.test(txt)&&!/sub/i.test(txt)){if(!total)total=Math.abs(amt);continue}
+    if(RSKIP.test(txt)||!/[a-z]{2}/i.test(txt))continue;
+    if(amt<0||ROFF.test(txt)){if(items.length)items[items.length-1].off+=Math.abs(amt);continue} // a discount comes off the item above it
+    if(RFEE.test(txt)){if(items.length)items[items.length-1].fee+=amt;continue}                   // and so does a bottle deposit
+    const name=txt.replace(/^[A-Z]\s+(?=\d)/,'').replace(/\b\d{4,}\b/g,'').replace(/\s+[A-Z]$/,'').replace(/\s+/g,' ').trim();
+    if(name){items.push({raw:txt,name,amt,q:pend&&Math.abs(amt-pend.q*pend.u)<.02?pend.q:1,off:0,fee:0});pend=null}
+  }
+  // the same thing scanned twice is one item bought twice
+  const merged=[];items.forEach(i=>{const m=merged.find(x=>x.name.toLowerCase()===i.name.toLowerCase()&&Math.abs(x.amt/x.q-i.amt)<.005&&!i.off&&!x.off);if(m){m.q++;m.amt+=i.amt}else merged.push(i)});
+  return{total,date,items:merged.map(i=>({raw:i.raw,name:tidyName(i.name),q:i.q,p:Math.round((i.amt-i.off+i.fee)/i.q*100)/100}))};
+}
+function matchScore(trip,rec){ // how much of the trip item's name shows up in the receipt line
+  const A=sKey(trip).split(' ').filter(Boolean),B=sKey(tidyName(rec)).split(' ').filter(Boolean);if(!A.length||!B.length)return 0;
+  let hit=0,long=false;A.forEach(a=>{if(B.some(b=>a===b||(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a))))){hit++;if(a.length>=3)long=true}});
+  return long?hit/A.length:0;
+}
+function planReceipt(tripItems,rec){
+  const pairs=[];tripItems.forEach((t,ti)=>rec.items.forEach((r,ri)=>{const sc=matchScore(t.t,r.raw+' '+r.name);if(sc>=.5)pairs.push({ti,ri,sc})}));
+  pairs.sort((a,b)=>b.sc-a.sc);const usedT=new Set(),usedR=new Set(),match=[];
+  pairs.forEach(m=>{if(usedT.has(m.ti)||usedR.has(m.ri))return;usedT.add(m.ti);usedR.add(m.ri);match.push(m)});
+  return{match:match.map(m=>({ti:m.ti,r:rec.items[m.ri]})),added:rec.items.filter((r,ri)=>!usedR.has(ri)),missing:tripItems.filter((t,ti)=>!usedT.has(ti)),total:rec.total,date:rec.date};
+}
+let RC2=null;
+$('rcfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!TE)return;
+  $('temsg').textContent='Reading the receipt…';
+  try{const lines=await pdfLines(f);if(!lines.length)throw new Error('This PDF has no text in it (it’s a photo or a scan), so it can’t be read here.');
+    const rec=parseReceipt(lines);if(!rec.items.length)throw new Error('Couldn’t find any items with prices on that receipt.');
+    teRead();RC2=planReceipt(TE.items,rec);$('temsg').textContent='';drawRC();openD($('rcdlg'))}
+  catch(x){$('temsg').textContent=x.message||'Could not read that receipt.'}};
+function drawRC(){const P=RC2,sum=P.match.reduce((a,m)=>a+m.r.p*m.r.q,0)+P.added.reduce((a,r)=>a+r.p*r.q,0);
+  const d=P.date&&P.date!==$('ted').value?`<label class=rcr><input type=checkbox data-rd checked><span>Use the receipt’s date: <b>${esc(pd8(P.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</b></span></label>`:'';
+  $('rcb').innerHTML=`<p class=hint style="margin:0 0 8px">${P.match.length+P.added.length} items on the receipt · ${money(sum)}${P.total?` · receipt total ${money(P.total)} with tax`:''}</p>`+d
+    +(P.match.length?`<h3>Prices to update</h3>`+P.match.map((m,k)=>{const t=TE.items[m.ti];return `<label class=rcr><input type=checkbox data-rm="${k}" checked><span><b>${esc(t.t)}</b><small>${esc(m.r.raw)}</small></span><span class=rcp>${t.p&&t.p!==m.r.p?`<s>${money(t.p)}</s> `:''}${money(m.r.p)}${m.r.q>1?` ×${m.r.q}`:''}</span></label>`}).join(''):'')
+    +(P.added.length?`<h3>Missed on the trip</h3>`+P.added.map((r,k)=>`<div class=rcr><input type=checkbox data-ra="${k}" checked aria-label="Add it"><input type=text class=rcn data-rn="${k}" value="${esc(r.name)}" aria-label="Name"><span class=rcp>${money(r.p)}${r.q>1?` ×${r.q}`:''}</span></div>`).join(''):'')
+    +(P.missing.length?`<h3>Not on the receipt</h3><p class=hint style="margin:0">${P.missing.map(t=>esc(t.t)).join(', ')}: left as they are.</p>`:'')}
+$('rcok').onclick=()=>{const P=RC2,b=$('rcb');
+  P.match.forEach((m,k)=>{if(!b.querySelector(`[data-rm="${k}"]`).checked)return;const t=TE.items[m.ti];t.p=m.r.p;if(m.r.q>1)t.q=m.r.q});
+  P.added.forEach((r,k)=>{if(!b.querySelector(`[data-ra="${k}"]`).checked)return;const n=b.querySelector(`[data-rn="${k}"]`).value.trim();if(n)TE.items.push({t:n,q:r.q,p:r.p})});
+  const rd=b.querySelector('[data-rd]');if(rd&&rd.checked)$('ted').value=P.date;
+  RC2=null;$('rcdlg').close();drawTE();$('temsg').textContent='Receipt applied. Check it over, then tap Save.'};
+$('rcx').onclick=()=>{RC2=null;$('rcdlg').close()};
 /* press and hold an item that isn't in the cart yet to move it to another list */
 let MV=null;
 function openMove(i){const others=L.lists.filter(x=>x.id!==i.list);if(!others.length){toast('Make another list first');return}
