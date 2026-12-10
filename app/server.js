@@ -15,6 +15,8 @@ const HEAD = {
   Board: ['id', 'kind', 'text', 'done', 'color', 'assignee', 'due', 'by', 'created', 'updated'],
   ListItems: ['id', 'list', 'text', 'done', 'assignee', 'addedBy', 'created', 'qty'],
   Trips: ['id', 'list', 'name', 'at', 'by', 'total', 'items', 'src'],
+  Prices: ['key', 'price', 'at', 'by'], // remembered prices: 'item|store' -> dollars each
+  Names: ['key', 'name', 'at', 'by'],   // your names for receipt lines: 'store|n<item number>' -> name
   Meals: ['id', 'container', 'name', 'created', 'frozen', 'moved', 'loc', 'addedBy', 'movedAt'],
   Config: ['key', 'value'],
   Events: ['sourceKey', 'owner', 'id', 'title', 'start', 'end', 'allDay', 'location'],
@@ -400,7 +402,7 @@ async function getFamily() {
     events: evs.filter(e => sel.has(e.sourceKey)).map(e => Object.assign(e, { cal: names[e.sourceKey] || '' })).concat(shr.map(sharedOut_)) };
 }
 // Lists + meals in one round trip, loaded quietly after the calendar appears so those tabs open instantly.
-async function getHousehold() { const [l, i, m, c, b] = (await manyR_(['Lists', 'ListItems', 'Meals', 'Config', 'Board'])).map(a => a.map(x => x.o)); return { lists: l, items: i, meals: m, config: cfg_(c), board: b, prices: prices_((c.find(x => x.key === 'prices') || {}).value), rcnames: prices_((c.find(x => x.key === 'rcnames') || {}).value) }; }
+async function getHousehold() { const [l, i, m, c, b, p, n] = (await manyR_(['Lists', 'ListItems', 'Meals', 'Config', 'Board', 'Prices', 'Names'])).map(a => a.map(x => x.o)); return Object.assign({ lists: l, items: i, meals: m, config: cfg_(c), board: b }, await mem_(p, n, c)); }
 async function saveNews(id) { await cfgSet_('news:' + me_(), String(id || '').slice(0, 60)); return true; } // the last "What's new" this person has seen
 async function savePrefs(p) {
   if (THEMES.indexOf(p && p.theme) < 0) throw new Error('Unknown theme.');
@@ -627,7 +629,26 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 async function getTrips() { // newest first; the archive is only read when someone opens it
   return (await rows_('Trips')).map(t => { let items = []; try { items = JSON.parse(t.items || '[]'); } catch (e) { } return Object.assign({}, t, { items, total: +t.total || 0 }); }).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200);
 }
-async function getLists() { const [l, i] = (await manyR_(['Lists', 'ListItems'])).map(a => a.map(x => x.o)); return { lists: l.filter(x => x.kind !== 'todo'), items: i, prices: prices_(await cfgGet_('prices')), rcnames: prices_(await cfgGet_('rcnames')) }; } // old to-do lists stay in the sheet but are not shown
+async function getLists() { const [l, i, p, n, c] = (await manyR_(['Lists', 'ListItems', 'Prices', 'Names', 'Config'])).map(a => a.map(x => x.o)); return Object.assign({ lists: l.filter(x => x.kind !== 'todo'), items: i }, await mem_(p, n, c)); }
+/* Price and receipt-name memory live in their own tabs, one row each, so they can grow (a Config cell stops at 50,000 characters).
+   Earlier versions kept them as JSON in Config: that copy is moved over once, then cleared. */
+async function mem_(p, n, c) {
+  const old = k => prices_((c.find(x => x.key === k) || {}).value), op = old('prices'), on = old('rcnames');
+  if (Object.keys(op).length || Object.keys(on).length) { try { await locked_(async () => {
+    if (Object.keys(op).length) await memPut_('Prices', op, true); if (Object.keys(on).length) await memPut_('Names', on, true);
+    await cfgPut_('prices', ''); await cfgPut_('rcnames', ''); }); [p, n] = (await manyR_(['Prices', 'Names'])).map(a => a.map(x => x.o)); } catch (e) { /* try again next time */ } }
+  const prices = {}, rcnames = {};
+  p.forEach(r => { const v = +String(r.price).replace(/[^\d.]/g, ''); if (r.key && v > 0) prices[r.key] = v; });
+  n.forEach(r => { if (r.key && r.name) rcnames[r.key] = r.name; });
+  return { prices, rcnames };
+}
+async function memPut_(tab, map, keepOld) { // upsert/delete rows by key; caller holds the lock
+  const f = tab === 'Prices' ? 'price' : 'name', rows = await rows_(tab), at = new Date().toISOString(), by = me_(), idx = {};
+  rows.forEach((r, i) => idx[r.key] = i);
+  Object.entries(map).forEach(([k, v]) => { if (v == null || v === '') { if (k in idx) rows[idx[k]] = null; return; }
+    const row = { key: k, [f]: String(v), at, by }; if (k in idx && rows[idx[k]]) { if (!keepOld) rows[idx[k]] = row; } else { idx[k] = rows.push(row) - 1; } });
+  await write_(tab, rows.filter(Boolean));
+} // old to-do lists stay in the sheet but are not shown
 function listOp_(op, a) {
   const me = me_(), now = new Date().toISOString(), nid = () => uuid_().slice(0, 8), t = (v, n) => clip_(v, n);
   return locked_(async () => {
@@ -857,25 +878,21 @@ async function setWhere(label) {
 }
 async function saveWorkWords(v) { await cfgSet_('workWords', String(v || '').slice(0, 300)); return true; }
 const prices_ = v => { try { const o = JSON.parse(v || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
-async function savePrice(key, price) { // prices the household typed in: 'item|store' -> dollars each; null forgets it
+async function savePrice(key, price) { // one price someone typed in: 'item|store' -> dollars each; null forgets it
   key = String(key || '').trim().toLowerCase().slice(0, 120); if (!key || key.indexOf('|') < 0) throw new Error('Which item?');
   const v = price == null || price === '' ? null : Math.round(+price * 100) / 100;
   if (v != null && !(v > 0 && v <= 5000)) throw new Error('Enter a price between $0.01 and $5,000.');
-  return locked_(async () => { const all = prices_(await cfgGet_('prices')); if (v == null) delete all[key]; else all[key] = v;
-    const keys = Object.keys(all); if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete all[k]); // oldest first
-    await cfgPut_('prices', JSON.stringify(all)); return all; });
+  return locked_(async () => { await memPut_('Prices', { [key]: v }); return (await memNow_()).prices; });
 }
-async function savePrices(map) { // several prices at once (from a receipt): 'item|store' -> dollars each
-  const add = {}; Object.entries(map || {}).slice(0, 400).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 120); v = Math.round(+v * 100) / 100; if (k.indexOf('|') > 0 && v > 0 && v <= 5000) add[k] = v; });
-  return locked_(async () => { const all = Object.assign(prices_(await cfgGet_('prices')), add), keys = Object.keys(all); if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete all[k]);
-    await cfgPut_('prices', JSON.stringify(all)); return all; });
+async function savePrices(map) { // several prices at once (from receipts)
+  const add = {}; Object.entries(map || {}).slice(0, 600).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 120); v = Math.round(+v * 100) / 100; if (k.indexOf('|') > 0 && v > 0 && v <= 5000) add[k] = v; });
+  return locked_(async () => { await memPut_('Prices', add); return (await memNow_()).prices; });
 }
-async function saveRcNames(map) { // your own names for receipt lines ('costco|n2412712' -> 'Bubly grapefruit'); a blank name forgets it
-  return locked_(async () => { const all = prices_(await cfgGet_('rcnames'));
-    Object.entries(map || {}).slice(0, 400).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 100); v = clip_(v, 200); if (!k) return; if (v) all[k] = v; else delete all[k]; });
-    const keys = Object.keys(all); if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach(k => delete all[k]);
-    await cfgPut_('rcnames', JSON.stringify(all)); return all; });
+async function saveRcNames(map) { // your own names for receipt lines; a blank name forgets it
+  const add = {}; Object.entries(map || {}).slice(0, 600).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 100); if (k) add[k] = clip_(v, 200) || null; });
+  return locked_(async () => { await memPut_('Names', add); return (await memNow_()).rcnames; });
 }
+const memNow_ = async () => { const [p, n] = (await manyR_(['Prices', 'Names'])).map(a => a.map(x => x.o)); return mem_(p, n, []); };
 async function savePlaces(list) {
   const out = (Array.isArray(list) ? list : []).slice(0, 30).map(p => ({ label: String(p.label || '').trim().slice(0, 40), addr: String(p.addr || '').trim().slice(0, 120), lat: +p.lat, lon: +p.lon }))
     .filter(p => p.label && isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180);
