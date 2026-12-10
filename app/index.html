@@ -1958,8 +1958,25 @@ const PRICE={"protein milk":7.5,"fairlife":7.5,"lactose free milk":6.5,"protein 
 const STOREX={costco:1.9,walmart:1,'co-op':1.18,coop:1.18,superstore:1,'real canadian superstore':1,'no frills':.95,safeway:1.22,sobeys:1.22,'save-on':1.2,'save-on-foods':1.2,sunterra:1.35,'shoppers':1.3,'shoppers drug mart':1.3};
 const pKey=(text,store)=>String(text).toLowerCase().replace(/^\s*\d{1,2}\s*x?\s+/,'').replace(/\s+/g,' ').trim()+'|'+String(store).trim().toLowerCase();
 const PACK=/(^|\s)(case|cases|flat|flats|crate|carton of|box of|bulk)(\s|$)/; // a case of drinks is about 6 of the single size
-function priceOf(text,store,raw){ // a price someone typed in wins; otherwise a fixed table (shortcut: not live prices, a ballpark only)
+/* Close-enough matches against prices you've saved at this store: "C4", "C4 Jolly Ranchers" and "case of c4 jolly ranchers"
+   are the same thing. Filler words (case of, pack, bag…) and plurals don't count; brand words alone (Kirkland, organic) aren't enough. */
+const PFILL=new Set('a an the of and with for case cases pack pk box bag bags bottle bottles can cans jar jars carton tub tray bunch dozen x'.split(' ')),
+  PWEAK=new Set('kirkland ks great value gv president choice pc no name compliments organic fresh frozen large small medium extra jumbo mini big white red green yellow black original regular classic family size value'.split(' '));
+const pToks=t=>sKey(String(t).replace(/\|.*$/,'')).split(' ').filter(w=>w&&!PFILL.has(w));
+const tokEq=(a,b)=>a===b||(Math.min(a.length,b.length)>=4&&(a.startsWith(b)||b.startsWith(a)));
+let PFZ={src:null,memo:{}};
+function nearPrice(text,store){
+  if(PFZ.src!==L.prices)PFZ={src:L.prices,memo:{}};const st='|'+String(store).trim().toLowerCase(),id=sKey(text)+st;if(id in PFZ.memo)return PFZ.memo[id];
+  const A=pToks(text);let best=0,val=0;
+  if(A.length)for(const [k,v] of Object.entries(L.prices||{})){if(!k.endsWith(st))continue;const B=pToks(k);if(!B.length)continue;
+    const hit=A.filter(a=>B.some(b=>tokEq(a,b))),strong=hit.some(a=>!PWEAK.has(a));if(!strong)continue;
+    const cov=hit.length/A.length,sc=cov*.7+B.filter(b=>A.some(a=>tokEq(a,b))).length/B.length*.3;
+    if(cov>=.6&&sc>best){best=sc;val=v}}
+  return PFZ.memo[id]=best>=.6?val:0;
+}
+function priceOf(text,store,raw){ // a price someone typed in wins, then a close match to one; otherwise a fixed table (shortcut: not live prices, a ballpark only)
   const mine=(L.prices||{})[pKey(text,store)];if(mine&&!raw)return mine;
+  const near=nearPrice(text,store);if(near)return near;
   const t=String(text).toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,' '),k=PKEYS.find(k=>new RegExp('(^|\\s)'+k.replace(/[-]/g,'\\-')+'(s|es)?(\\s|$)').test(t)),
     q=Math.min(24,+((t.match(/^\s*(\d{1,2})\s*x?\s/)||t.match(/\sx\s*(\d{1,2})\s*$/)||[])[1]||1)),
     st=String(store).trim().toLowerCase(),pack=PACK.test(t),costco=/^costco/.test(st),
