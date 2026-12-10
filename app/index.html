@@ -1753,11 +1753,13 @@ async function completeTrip(){
 }
 /* press and hold a past trip to fix it up: the day, and what was bought (add, change or remove items) */
 let TE=null;
-function openTrip(t){TE={id:t.id,at:t.at,name:t.name,items:t.items.map(i=>({...i}))};const d=new Date(t.at);
+function openTrip(t){TE={id:t.id,at:t.at,name:t.name,items:t.items.map(i=>({...i,o:i.p}))};const d=new Date(t.at);
   $('teh').textContent=`Edit ${t.name} trip`;$('ted').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;drawTE();$('temsg').textContent='';openD($('tedlg'))}
-function drawTE(){$('tei').innerHTML=(TE.items.length?`<div class="ter teh" aria-hidden="true"><span>Item</span><span>Qty</span><span>Each</span><span></span></div>`:'')+TE.items.map((i,k)=>`<div class=ter data-k="${k}"><input type=text class=tet value="${esc(i.t)}" aria-label="Item" maxlength=200><input type=number class=teq value="${i.q||1}" min=1 max=99 inputmode=numeric aria-label="How many"><input type=text class=tep value="${i.p?i.p.toFixed(2):''}" inputmode=decimal placeholder="$" aria-label="Price each"><button type=button class=ib data-tx="${k}" aria-label="Remove ${esc(i.t)}">${CROSS}</button></div>`).join('')
+function drawTE(){$('tei').innerHTML=(TE.items.length?`<div class="ter teh" aria-hidden="true"><span>Item</span><span>Qty</span><span>Each</span><span></span></div>`:'')+TE.items.map((i,k)=>`<div class=ter data-k="${k}"><input type=text class=tet value="${esc(i.t)}" aria-label="Item" maxlength=200><input type=number class=teq value="${i.q||1}" min=1 max=99 inputmode=numeric aria-label="How many"><input type=text class=tep value="${i.p?i.p.toFixed(2):''}" inputmode=decimal placeholder="${i.t?priceOf(i.t,TE.name).toFixed(2):'$'}" aria-label="Price each"><button type=button class=ib data-tx="${k}" aria-label="Remove ${esc(i.t)}">${CROSS}</button></div>`).join('')
   +(TE.items.length?'':`<p class=hint style="margin:6px 2px 0">No items yet.</p>`)}
 const teRead=()=>{$('tei').querySelectorAll('.ter[data-k]').forEach(r=>{const i=TE.items[+r.dataset.k];i.t=r.querySelector('.tet').value.trim();i.q=Math.max(1,Math.round(+r.querySelector('.teq').value)||1);const p=parseFloat(String(r.querySelector('.tep').value).replace(/[$,\s]/g,''));i.p=p>0?Math.round(p*100)/100:0})};
+/* an item with no price shows Scout's guess, greyed out; it follows the name as you type */
+$('tei').addEventListener('input',e=>{const r=e.target.closest('.ter[data-k]');if(!r||!e.target.classList.contains('tet'))return;const t=e.target.value.trim();r.querySelector('.tep').placeholder=t?priceOf(t,TE.name).toFixed(2):'$'});
 $('tei').onclick=e=>{const b=e.target.closest('[data-tx]');if(!b)return;teRead();TE.items.splice(+b.dataset.tx,1);drawTE()};
 $('teadd').onclick=()=>{teRead();TE.items.push({t:'',q:1,p:0});drawTE();const r=$('tei').querySelectorAll('.tet');r[r.length-1].focus()};
 $('tex').onclick=()=>{TE=null;$('tedlg').close()};
@@ -1765,7 +1767,10 @@ async function putTrip(a){try{const t=await lop('editTrip',a);L.trips=(L.trips||
   TE=null;$('tedlg').close();drawLists();toast(t.gone?'Trip deleted':'Trip updated')}catch(e){$('temsg').textContent=e.message||'Could not save the trip'}}
 $('tef').onsubmit=e=>{e.preventDefault();teRead();const [y,m,d]=$('ted').value.split('-').map(Number),old=new Date(TE.at);
   if(!y){$('temsg').textContent='Pick the day of the trip.';return}
-  putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:TE.items.filter(i=>i.t)})};
+  const items=TE.items.filter(i=>i.t),learn=items.filter(i=>i.p&&i.p!==i.o); // typed a new price: remember it for that store
+  items.forEach(i=>{if(!i.p)i.p=priceOf(i.t,TE.name)}); // left blank: keep the guess
+  learn.forEach(i=>{const k=pKey(i.t,TE.name);L.prices=Object.assign({},L.prices,{[k]:i.p});mut('savePrice',k,i.p).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})});
+  putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p})=>({t,q,p}))})};
 $('tedel').onclick=()=>{if($('tedel').dataset.sure){putTrip({id:TE.id,del:true});return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
 /* press and hold an item that isn't in the cart yet to move it to another list */
 let MV=null;
