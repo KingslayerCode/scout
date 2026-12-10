@@ -256,13 +256,14 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .nwl{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-direction:column;gap:14px}.nwl li{display:flex;gap:12px;align-items:flex-start}
 .nwi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;font-weight:800;background:color-mix(in srgb,var(--acc) 22%,var(--soft));color:var(--acc)}
 .nwl b{font-size:16px}.nwl p{margin:2px 0 0;color:var(--mut);font-size:14.5px;line-height:1.4}
-.ln.lpast{opacity:.85}.trh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.ter .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.ter .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ltrips{padding:6px 0}
+.trtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}.trtop h2{margin:0;font-size:22px}
+#lpast svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}#lpast[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}.trh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.teh{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.3px;margin-bottom:-2px}.teh span{padding-left:4px}.ter .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.ter .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ltrips{padding:6px 0}
 .trp+.trp{border-top:1px solid var(--line)}.trh{width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .trd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trd b{font-size:17px}.trd small{color:var(--mut);font-size:13px}.trt{font-weight:700;font-size:16px}
 .trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s}.trp.open .trh svg{transform:rotate(180deg)}
 .tri{list-style:none;margin:0;padding:0 18px 14px}.tri li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}.tri i{color:var(--mut);font-style:normal}
-.lall{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:18px;border-radius:16px;background:color-mix(in srgb,var(--lc) 14%,var(--card));color:var(--lc);font-weight:700;font-size:17px}.lall span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lc);color:#fff;font-size:16px}
+.lall .lalt{margin:0;font-size:15.5px;line-height:1.35;text-align:left}.lall{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:18px;border-radius:16px;background:color-mix(in srgb,var(--lc) 14%,var(--card));color:var(--lc);font-weight:700;font-size:17px}.lall span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lc);color:#fff;font-size:16px}
 .lem{padding:28px 12px}
 .lempty{text-align:center;padding:36px 20px!important}.lempty .lbig{margin:0 auto 12px;width:64px;height:64px;border-radius:20px}.lempty .lbig svg{width:34px;height:34px}.lempty h2{margin:0 0 6px;font-size:22px}
 .lempty .acts{flex-wrap:wrap;margin-top:16px}
@@ -418,7 +419,7 @@ body.dragging,body.dragging .cont{cursor:grabbing;user-select:none;-webkit-user-
   .wk{grid-template-rows:28px repeat(4,17px) 15px}
   .dc{text-align:center}
   .dn{display:block;width:24px;height:24px;margin:2px auto 0;padding:0;font-size:12px;line-height:24px}
-  .ev{font-size:10.5px;height:16px;line-height:16px;margin:1px;padding:0 3px;border-radius:3px;letter-spacing:-.1px}
+  .ev{font-size:10.5px;height:16px;line-height:16px;margin:1px .5px;padding:0 2px;border-radius:3px;letter-spacing:-.35px;text-overflow:clip} /* clip, not …: the three dots cost two letters */
   .bar,.tm{background:color-mix(in srgb,var(--c) 38%,transparent);border-left-width:2px}
   .bar.cl{margin-left:0}.bar.cr{margin-right:0}
   .tm b{display:none}
@@ -558,8 +559,9 @@ html.noadd .fab{display:none}
 .dvg{position:relative;height:calc(24 * var(--hh));--hh:64px;margin:10px 10px calc(100px + env(safe-area-inset-bottom)) 0}
 .dvg .hr{position:absolute;left:62px;right:0;border-top:1px solid var(--line)}.dvg .hl{position:absolute;left:0;width:54px;text-align:right;font-size:13px;color:var(--mut);transform:translateY(-50%)}
 .dvg .ev2{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;border:0;border-radius:8px;padding:4px 8px;text-align:left;background:var(--c);color:#fff;overflow:hidden;cursor:pointer;line-height:1.2;box-shadow:0 0 0 1px var(--bg)}
+.dvg .ev2:not(.sm) span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dvg .ev2 b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;overflow:hidden;overflow-wrap:anywhere}.dvg .ev2 span{display:block;font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dvg .ev2.sm{padding:1px 8px;flex-direction:row;gap:6px;align-items:center}.dvg .ev2.sm b,.dvg .ev2.sm span{display:inline;font-size:12.5px}
+.dvg .ev2.sm{padding:1px 8px;flex-direction:row;gap:6px;align-items:center}.dvg .ev2.sm b,.dvg .ev2.sm span{white-space:nowrap;overflow-wrap:normal;-webkit-line-clamp:unset;flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis}.dvg .ev2.sm b,.dvg .ev2.sm span{display:inline;font-size:12.5px}
 .dvg .now{position:absolute;left:58px;right:0;border-top:2px solid #ea4335;z-index:2}.dvg .now::before{content:'';position:absolute;left:-6px;top:-7px;width:12px;height:12px;border-radius:50%;background:#ea4335}
 .dvadd{position:absolute;display:grid!important}
 .dvslide{animation:dvsl .22s ease-out}.dvslide.bk{animation-name:dvslb}@keyframes dvsl{from{opacity:.3;transform:translateX(40px)}}@keyframes dvslb{from{opacity:.3;transform:translateX(-40px)}}
@@ -707,7 +709,7 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
 </section>
 
 <section class="sec" id="sec-lists">
-  <div class="top"><h1 class="t">Shopping</h1><button class="btn p" id="lnew">+ New list</button></div>
+  <div class="top"><h1 class="t">Shopping</h1><div class="grp"><button class="btn sq" id="lpast" type="button" aria-label="Past trips" aria-pressed="false" title="Past trips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-2.2-1.5L13.6 21l-1.6-1.5L10.4 21l-2.2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></button><button class="btn p" id="lnew">+ New list</button></div></div>
   <div class="lwrap"><div class="lnav" id="ltabs" role="group" aria-label="Your lists"></div><div id="lbody"><div class="skel skcard"></div></div></div>
 </section>
 
@@ -1200,7 +1202,7 @@ function showDay(k,dir){
   cl.forEach(c=>{const cols=[];c.forEach(o=>{let i=cols.findIndex(e=>e<=o.s);if(i<0)i=cols.push(0)-1;cols[i]=o.f;o.c=i});c.forEach(o=>o.n=cols.length)});
   let h='';for(let i=1;i<24;i++)h+=`<div class=hr style="top:calc(${i} * var(--hh))"></div><span class=hl style="top:calc(${i} * var(--hh))">${pad(i)}:00</span>`;
   h+=ev.map(o=>{const sm=o.f-o.s<45,ttl=esc(o.x.e.title),t=tm(o.x.a)+' – '+tm(o.x.b);
-    return `<button type=button class="ev2${sm?' sm':''}" data-i="${o.x.i}" style="--c:${esc(col(o.x))};top:calc(${o.s/60} * var(--hh));height:calc(${(o.f-o.s)/60} * var(--hh) - 2px);left:calc(62px + (100% - 62px) * ${o.c/o.n});width:calc((100% - 62px) / ${o.n} - 3px)"><b>${ttl}</b><span>${o.x.e.location?esc(o.x.e.location):t}</span></button>`}).join('');
+    return `<button type=button class="ev2${sm?' sm':''}" data-i="${o.x.i}" style="--c:${esc(col(o.x))};top:calc(${o.s/60} * var(--hh));height:calc(${(o.f-o.s)/60} * var(--hh) - 2px);left:calc(62px + (100% - 62px) * ${o.c/o.n});width:calc((100% - 62px) / ${o.n} - 3px)"><b>${ttl}</b><span>${t}${o.x.e.location?' · '+esc(o.x.e.location):''}</span></button>`}).join('');
   if(td){const n=new Date();h+=`<div class=now style="top:calc(${(n.getHours()*60+n.getMinutes())/60} * var(--hh))"></div>`}
   $('dvg').innerHTML=h;
   if(dir){const g=$('dvg');g.classList.remove('dvslide','bk');void g.offsetWidth;g.classList.add('dvslide');if(dir<0)g.classList.add('bk')}
@@ -1732,9 +1734,10 @@ function suggest(l){ // the things this household buys most, that are not alread
 function drawTrips(){
   const T=L.trips;
   if(!T){$('lbody').innerHTML='<div class="skel skcard"></div>';loadTrips();return}
-  if(!T.length){$('lbody').innerHTML=`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>No past trips yet</h2><p class=hint>When you finish shopping, tap “Complete trip” under the cart. The trip is saved here.</p></div>`;return}
+  const head=`<div class=trtop><h2>Past trips</h2><button class="btn" type=button data-back>Back to lists</button></div>`;
+  if(!T.length){$('lbody').innerHTML=head+`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>No past trips yet</h2><p class=hint>When you finish shopping, tap “Complete trip” under the cart. The trip is saved here, behind the receipt button up top.</p></div>`;return}
   const day=t=>new Date(t.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:new Date(t.at).getFullYear()!==new Date().getFullYear()?'numeric':undefined});
-  $('lbody').innerHTML=`<div class="card lcard ltrips">`+T.map(t=>{const open=L.openTrip===t.id,n=t.items.reduce((a,i)=>a+(+i.q||1),0);
+  $('lbody').innerHTML=head+`<div class="card lcard ltrips">`+T.map(t=>{const open=L.openTrip===t.id,n=t.items.reduce((a,i)=>a+(+i.q||1),0);
     return `<div class="trp${open?' open':''}"><button class=trh data-trip="${esc(t.id)}" aria-expanded="${open}"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${CHEV}</button>`
       +(open?`<ul class=tri>${t.items.map(i=>`<li><span>${esc(i.t)}${i.q>1?` <i>×${i.q}</i>`:''}</span><span>${i.p?money(i.p*i.q):''}</span></li>`).join('')}</ul>`:'')+`</div>`}).join('')+`</div>`;
 }
@@ -1752,9 +1755,9 @@ async function completeTrip(){
 let TE=null;
 function openTrip(t){TE={id:t.id,at:t.at,name:t.name,items:t.items.map(i=>({...i}))};const d=new Date(t.at);
   $('teh').textContent=`Edit ${t.name} trip`;$('ted').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;drawTE();$('temsg').textContent='';openD($('tedlg'))}
-function drawTE(){$('tei').innerHTML=TE.items.map((i,k)=>`<div class=ter data-k="${k}"><input type=text class=tet value="${esc(i.t)}" aria-label="Item" maxlength=200><input type=number class=teq value="${i.q||1}" min=1 max=99 inputmode=numeric aria-label="How many"><input type=text class=tep value="${i.p?i.p.toFixed(2):''}" inputmode=decimal placeholder="$" aria-label="Price each"><button type=button class=ib data-tx="${k}" aria-label="Remove ${esc(i.t)}">${CROSS}</button></div>`).join('')
-  +`<p class=hint style="margin:6px 2px 0">${TE.items.length?'Price is each.':'No items yet.'}</p>`}
-const teRead=()=>{$('tei').querySelectorAll('.ter').forEach(r=>{const i=TE.items[+r.dataset.k];i.t=r.querySelector('.tet').value.trim();i.q=Math.max(1,Math.round(+r.querySelector('.teq').value)||1);const p=parseFloat(String(r.querySelector('.tep').value).replace(/[$,\s]/g,''));i.p=p>0?Math.round(p*100)/100:0})};
+function drawTE(){$('tei').innerHTML=(TE.items.length?`<div class="ter teh" aria-hidden="true"><span>Item</span><span>Qty</span><span>Each</span><span></span></div>`:'')+TE.items.map((i,k)=>`<div class=ter data-k="${k}"><input type=text class=tet value="${esc(i.t)}" aria-label="Item" maxlength=200><input type=number class=teq value="${i.q||1}" min=1 max=99 inputmode=numeric aria-label="How many"><input type=text class=tep value="${i.p?i.p.toFixed(2):''}" inputmode=decimal placeholder="$" aria-label="Price each"><button type=button class=ib data-tx="${k}" aria-label="Remove ${esc(i.t)}">${CROSS}</button></div>`).join('')
+  +(TE.items.length?'':`<p class=hint style="margin:6px 2px 0">No items yet.</p>`)}
+const teRead=()=>{$('tei').querySelectorAll('.ter[data-k]').forEach(r=>{const i=TE.items[+r.dataset.k];i.t=r.querySelector('.tet').value.trim();i.q=Math.max(1,Math.round(+r.querySelector('.teq').value)||1);const p=parseFloat(String(r.querySelector('.tep').value).replace(/[$,\s]/g,''));i.p=p>0?Math.round(p*100)/100:0})};
 $('tei').onclick=e=>{const b=e.target.closest('[data-tx]');if(!b)return;teRead();TE.items.splice(+b.dataset.tx,1);drawTE()};
 $('teadd').onclick=()=>{teRead();TE.items.push({t:'',q:1,p:0});drawTE();const r=$('tei').querySelectorAll('.tet');r[r.length-1].focus()};
 $('tex').onclick=()=>{TE=null;$('tedlg').close()};
@@ -1786,7 +1789,7 @@ $('mvx').onclick=()=>{MV=null;$('mvdlg').close()};
 function drawLists(){
   const had=document.activeElement&&document.activeElement.id==='lin',draft=$('lin')?$('lin').value:'';
   $('ltabs').innerHTML=L.lists.map(x=>{const w=tripWhen(x);return `<button class="ln${x.id===L.cur?' on':''}" data-l="${esc(x.id)}" style="--lc:${lcol(x)}"><i class=ldot></i><span class=nm>${esc(x.name)}</span>${w?`<small class="${w.n<0?'past':''}">${esc(w.short)}</small>`:''}<b>${nOpen(x)||''}</b></button>`}).join('')
-    +`<button class="ln lpast${L.cur==='__past'?' on':''}" data-l="__past" style="--lc:var(--mut)"><i class=ldot></i><span class=nm>Past trips</span><b>${(L.trips||[]).length||''}</b></button>`;
+  ;$('lpast').setAttribute('aria-pressed',L.cur==='__past');
   if(L.cur==='__past'){drawTrips();return}
   const l=curList();
   if(!l){$('lbody').innerHTML=`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>Plan your first shopping trip</h2><p class=hint>Pick a store. Add a date if you know when you're going.</p><p class=acts style="justify-content:center"><button class="btn p" data-q="Costco">Costco</button>${STORES.slice(1).map(s=>`<button class=btn data-q="${s}">${s}</button>`).join('')}<button class=btn data-other>Other</button></p></div>`;return}
@@ -1800,7 +1803,7 @@ function drawLists(){
     (its.length?`<div class=lprog><div class=prog aria-hidden="true"><i style="width:${pct}%"></i></div></div>`:'')+`</div><div class=lin>`+
     `<form id=ladd><input type=text id=lin placeholder="Add an item" autocapitalize=sentences autocomplete=off enterkeyhint=done aria-label="New item">${emoBtn('lin')}<button class="btn p">Add</button></form>`+
     (sg.length?`<div class=lsg aria-label="Often bought"><span>Often</span>${sg.map(t=>`<button class=chip data-s="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:'')+
-    (op.length?`<div class=lsec><h3>To get<b>${op.length}</b></h3>${op.map(row).join('')}</div>`:its.length?`<div class=lall><span>✓</span>Everything is in the cart</div>`:`<p class="empty lem">Nothing here yet. Add your first item above.</p>`)+
+    (op.length?`<div class=lsec><h3>To get<b>${op.length}</b></h3>${op.map(row).join('')}</div>`:its.length?`<div class=lall><span>✓</span><p class=lalt>All set. Tap <b>Complete trip</b> below when you’re done.</p></div>`:`<p class="empty lem">Nothing here yet. Add your first item above.</p>`)+
     (dn.length?`<div class="lsec cart${L.fold?' fold':''}"><h3><button class=lfold data-fold aria-expanded="${!L.fold}">In the cart<b>${dn.length}</b>${CHEV}</button><button class=lk data-clr>Clear</button></h3>${L.fold?'':dn.map(row).join('')}</div><button class="btn p ldone" data-done>${TICK}<span>${L.sure===l.id?'Tap again to complete the trip':'Complete trip'}</span></button>`:'')+`</div></div>`;
   if(draft)$('lin').value=draft;if(had)$('lin').focus();
 }
@@ -1866,6 +1869,7 @@ $('ltabs').onclick=e=>{const b=e.target.closest('[data-l]');if(b){L.cur=b.datase
 $('lbody').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const it=id=>L.items.find(i=>i.id===id);
   const pr=e.target.closest('[data-pr]');if(pr){const i=it(pr.dataset.pr);if(i)openPrice(i);return}
+  if(b.dataset.back!==undefined){L.cur=L.lists[0]?L.lists[0].id:'';drawLists();return}
   if(b.dataset.trip){L.openTrip=L.openTrip===b.dataset.trip?'':b.dataset.trip;drawLists();return}
   if(b.dataset.done!==undefined){const l=curList();if(L.sure!==l.id){L.sure=l.id;drawLists();clearTimeout(L.st);L.st=setTimeout(()=>{L.sure='';if(sec('lists'))drawLists()},4000);return}completeTrip();return}
   if(b.dataset.q)newList(b.dataset.q);
@@ -1880,6 +1884,7 @@ $('lbody').onclick=async e=>{
   else if(b.dataset.clr!==undefined){const l=curList();L.items=L.items.filter(i=>!(i.list===l.id&&i.done==='Y'));drawLists();cacheSave();lop('clearDone',{list:l.id}).catch(()=>{toast('Could not clear those');L.t=0;loadLists()})}};
 $('lbody').onsubmit=e=>{e.preventDefault();const inp=$('lin'),t=inp.value.trim();if(!t||!curList())return;inp.value='';addItems(L.cur,[t]);$('lin').focus()};
 $('lnew').onclick=()=>editList(null);
+$('lpast').onclick=()=>{if(L.cur==='__past'){L.cur=L.lists[0]?L.lists[0].id:'';drawLists();return}L.cur='__past';loadTrips();drawLists()};
 /* the store and trip date window: Costco, Walmart, Co-op, or Other (which asks for a name) */
 const isStore=n=>STORES.some(x=>x.toLowerCase()===String(n).trim().toLowerCase());
 function editList(l,other){
