@@ -1688,7 +1688,7 @@ const tripRank=l=>{const n=tripDays(l);return n==null?1:n<0?2:0};
 const tripOrder=(a,b)=>tripRank(a)-tripRank(b)||(tripRank(a)===0?String(a.date).localeCompare(b.date):tripRank(a)===2?String(b.date).localeCompare(a.date):0)||byC(a,b);
 function tripWhen(l){const n=tripDays(l);if(n==null)return null;const d=pd8(l.date);
   const rel=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
-  return{n,short:rel,long:d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(n>1?` · in ${n} days`:n<0?` · ${-n} day${n<-1?'s':''} ago`:n===0?' · today':' · tomorrow')}}
+  return{n,short:rel,long:d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(n>1?` · in ${n} days`:n<0?'':n===0?' · today':' · tomorrow')}}
 async function loadLists(){
   if(L.loaded){drawLists();if(Date.now()-L.t<2e4)return}
   try{const r=await run('getLists');if(pend)return;setLists(r);drawLists();cacheSave()}
@@ -1718,7 +1718,9 @@ async function completeTrip(){
   const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
   const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));
   L.items=L.items.filter(i=>!(i.list===l.id&&i.done==='Y'));L.sure='';drawLists();cacheSave();
-  try{const t=await lop('complete',{list:l.id,prices});L.trips=[t].concat(L.trips||[]);drawLists();cacheSave();toast(`Trip saved to Past trips${t.total?' · '+money(t.total):''}`)}
+  try{const t=await lop('complete',{list:l.id,prices});L.trips=[t].concat(L.trips||[]);
+    if(t.gone){L.lists=L.lists.filter(x=>x.id!==l.id);L.items=L.items.filter(i=>i.list!==l.id);L.cur=L.lists[0]?L.lists[0].id:'';if(l.date)reloadF().catch(()=>{})} // nothing left on it: the list is done too
+    drawLists();cacheSave();toast(`Trip saved to Past trips${t.total?' · '+money(t.total):''}${t.gone?'':' · the items you didn’t get stay on the list'}`)}
   catch(e){toast(e.message||'Could not complete the trip');L.t=0;loadLists()}
 }
 /* press and hold an item that isn't in the cart yet to move it to another list */

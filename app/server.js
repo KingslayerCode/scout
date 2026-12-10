@@ -668,8 +668,10 @@ function listOp_(op, a) {
       const pr = a.prices || {}, money = v => { v = Math.round(+v * 100) / 100; return v > 0 && v < 1e5 ? v : 0; };
       const items = got.map(i => ({ t: i.text, q: +i.qty || 1, p: money(pr[i.id]) }));
       const trip = { id: nid(), list: a.list, name: x.o.name, at: now, by: me, total: String(Math.round(items.reduce((s, i) => s + i.p * i.q, 0) * 100) / 100), items: JSON.stringify(items) };
-      await addRows_('Trips', [trip]); await write_('ListItems', I.filter(i => !(i.list === a.list && i.done === 'Y')));
-      return Object.assign(trip, { items, total: +trip.total });
+      const rest = I.filter(i => !(i.list === a.list && i.done === 'Y')), gone = !rest.some(i => i.list === a.list);
+      await addRows_('Trips', [trip]); await write_('ListItems', rest);
+      if (gone) await delRow_('Lists', x.r); // everything was bought: the list is finished too
+      return Object.assign(trip, { items, total: +trip.total, gone });
     }
     throw new Error('Unknown list action.');
   });
@@ -678,8 +680,9 @@ function listOp_(op, a) {
 const qty_ = v => { const n = Math.round(+v); return n > 1 ? String(Math.min(n, 99)) : ''; }; // 1 is stored as blank
 // A shopping trip with a date shows on everyone's calendar as an all-day shared event; the list keeps the event's id.
 async function listOp(op, a) {
-  const before = op === 'delList' ? await byKey_('Lists', a.id) : null;
+  const before = op === 'delList' ? await byKey_('Lists', a.id) : op === 'complete' ? await byKey_('Lists', a.list) : null;
   const r = await listOp_(op, a);
+  if (op === 'complete' && r.gone) { try { await tripEvent_(before && before.o, a.list, true); bump_('family'); } catch (e) { /* the trip is saved even if the calendar could not be updated */ } }
   if (op === 'addList' || op === 'editList' || op === 'delList') {
     try { await tripEvent_(op === 'delList' ? (before && before.o) : null, op === 'addList' ? r.id : a.id, op === 'delList'); bump_('family'); } catch (e) { /* the list is saved even if the calendar could not be updated */ }
   }
