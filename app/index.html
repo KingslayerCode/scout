@@ -253,7 +253,8 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.li.held{transform:scale(.97);background:color-mix(in srgb,var(--acc) 18%,var(--soft))}
 .ldone{width:100%;margin-top:16px;min-height:52px;font-size:16px;gap:8px}.ldone svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .mvl{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}.mvb{justify-content:flex-start;gap:10px;min-height:50px;font-size:16px}.mvb .ldot{background:var(--lc)}
-.ln.lpast{opacity:.85}.ltrips{padding:6px 0}
+.ln.lpast{opacity:.85}.trh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.ltrips{padding:6px 0}
 .trp+.trp{border-top:1px solid var(--line)}.trh{width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .trd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trd b{font-size:17px}.trd small{color:var(--mut);font-size:13px}.trt{font-weight:700;font-size:16px}
 .trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s}.trp.open .trh svg{transform:rotate(180deg)}
@@ -735,6 +736,11 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
   <div class="dvs" id="dvs"><div class="dvg" id="dvg"></div></div>
   <button class="fab dvadd" id="dvadd" type="button" aria-label="Add an event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></dialog>
 
+<dialog id="tedlg"><form id="tef"><h2 id="teh"></h2>
+  <label class="f">Day of the trip<span class="dt"><input type="date" id="ted" required></span></label>
+  <h3>Items</h3><div id="tei" class="tei"></div><button type="button" class="btn" id="teadd">+ Add item</button>
+  <p class="hint" id="temsg"></p>
+  <p class="acts"><button class="btn p" type="submit">Save</button><button class="btn" type="button" id="tex">Cancel</button><button class="btn d" type="button" id="tedel">Delete trip</button></p></form></dialog>
 <dialog id="mvdlg"><h2 id="mvh"></h2><div id="mvl" class="mvl"></div><p class="acts"><button class="btn" type="button" id="mvx">Cancel</button></p></dialog>
 <dialog id="prdlg"><form id="prf"><h2 id="prh"></h2><p class="hint" id="prs" style="margin:2px 0 10px"></p>
   <label class="f">Price<span class="dt"><input type="text" id="prv" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Price each"></span></label>
@@ -1723,6 +1729,22 @@ async function completeTrip(){
     drawLists();cacheSave();toast(`Trip saved to Past trips${t.total?' · '+money(t.total):''}${t.gone?'':' · the items you didn’t get stay on the list'}`)}
   catch(e){toast(e.message||'Could not complete the trip');L.t=0;loadLists()}
 }
+/* press and hold a past trip to fix it up: the day, and what was bought (add, change or remove items) */
+let TE=null;
+function openTrip(t){TE={id:t.id,at:t.at,name:t.name,items:t.items.map(i=>({...i}))};const d=new Date(t.at);
+  $('teh').textContent=`Edit ${t.name} trip`;$('ted').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;drawTE();$('temsg').textContent='';openD($('tedlg'))}
+function drawTE(){$('tei').innerHTML=TE.items.map((i,k)=>`<div class=ter data-k="${k}"><input type=text class=tet value="${esc(i.t)}" aria-label="Item" maxlength=200><input type=number class=teq value="${i.q||1}" min=1 max=99 inputmode=numeric aria-label="How many"><input type=text class=tep value="${i.p?i.p.toFixed(2):''}" inputmode=decimal placeholder="$" aria-label="Price each"><button type=button class=ib data-tx="${k}" aria-label="Remove ${esc(i.t)}">${CROSS}</button></div>`).join('')
+  +`<p class=hint style="margin:6px 2px 0">${TE.items.length?'Price is each.':'No items yet.'}</p>`}
+const teRead=()=>{$('tei').querySelectorAll('.ter').forEach(r=>{const i=TE.items[+r.dataset.k];i.t=r.querySelector('.tet').value.trim();i.q=Math.max(1,Math.round(+r.querySelector('.teq').value)||1);const p=parseFloat(String(r.querySelector('.tep').value).replace(/[$,\s]/g,''));i.p=p>0?Math.round(p*100)/100:0})};
+$('tei').onclick=e=>{const b=e.target.closest('[data-tx]');if(!b)return;teRead();TE.items.splice(+b.dataset.tx,1);drawTE()};
+$('teadd').onclick=()=>{teRead();TE.items.push({t:'',q:1,p:0});drawTE();const r=$('tei').querySelectorAll('.tet');r[r.length-1].focus()};
+$('tex').onclick=()=>{TE=null;$('tedlg').close()};
+async function putTrip(a){try{const t=await lop('editTrip',a);L.trips=(L.trips||[]).filter(x=>x.id!==a.id);if(!t.gone){L.trips.push(t);L.trips.sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
+  TE=null;$('tedlg').close();drawLists();toast(t.gone?'Trip deleted':'Trip updated')}catch(e){$('temsg').textContent=e.message||'Could not save the trip'}}
+$('tef').onsubmit=e=>{e.preventDefault();teRead();const [y,m,d]=$('ted').value.split('-').map(Number),old=new Date(TE.at);
+  if(!y){$('temsg').textContent='Pick the day of the trip.';return}
+  putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:TE.items.filter(i=>i.t)})};
+$('tedel').onclick=()=>{if($('tedel').dataset.sure){putTrip({id:TE.id,del:true});return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
 /* press and hold an item that isn't in the cart yet to move it to another list */
 let MV=null;
 function openMove(i){const others=L.lists.filter(x=>x.id!==i.list);if(!others.length){toast('Make another list first');return}
@@ -1731,14 +1753,16 @@ $('mvl').onclick=async e=>{const b=e.target.closest('[data-mv]');if(!b||!MV)retu
   i.list=to;drawLists();cacheSave();try{await lop('setItem',{id:i.id,list:to});toast(`Moved to ${(L.lists.find(x=>x.id===to)||{}).name||'the other list'}`)}catch(e){i.list=from;drawLists();toast(e.message||'Could not move it')}};
 $('mvx').onclick=()=>{MV=null;$('mvdlg').close()};
 (()=>{const lb=$('lbody');let tm=0,x0=0,y0=0,fired=false;const stop=()=>{clearTimeout(tm);tm=0};
-  lb.addEventListener('pointerdown',e=>{fired=false;const li=e.target.closest('.li:not(.done)');if(!li||e.target.closest('.lqb,.ib,.ck'))return;
+  lb.addEventListener('pointerdown',e=>{fired=false;const th=e.target.closest('.trh');
+    if(th){const t=(L.trips||[]).find(x=>x.id===th.dataset.trip);if(!t)return;x0=e.clientX;y0=e.clientY;tm=setTimeout(()=>{tm=0;fired=true;swallow();openTrip(t)},500);return}
+    const li=e.target.closest('.li:not(.done)');if(!li||e.target.closest('.lqb,.ib,.ck'))return;
     const b=li.querySelector('.tx[data-t]'),i=b&&L.items.find(x=>x.id===b.dataset.t);if(!i)return;x0=e.clientX;y0=e.clientY;
     tm=setTimeout(()=>{tm=0;fired=true;swallow();li.classList.add('held');setTimeout(()=>li.classList.remove('held'),300);openMove(i)},500)});
   lb.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
   ['pointerup','pointercancel','pointerleave'].forEach(k=>lb.addEventListener(k,stop));
   // letting go after the hold makes a click wherever the finger is, by then on the Move window's backdrop: swallow that one click
   const swallow=()=>{const t0=Date.now(),h=e=>{document.removeEventListener('click',h,true);if(Date.now()-t0<1500){e.stopPropagation();e.preventDefault()}};document.addEventListener('click',h,true);setTimeout(()=>document.removeEventListener('click',h,true),1500)};
-  lb.addEventListener('contextmenu',e=>{if(e.target.closest('.li'))e.preventDefault()});
+  lb.addEventListener('contextmenu',e=>{if(e.target.closest('.li,.trh'))e.preventDefault()});
 })();
 function drawLists(){
   const had=document.activeElement&&document.activeElement.id==='lin',draft=$('lin')?$('lin').value:'';
@@ -1887,20 +1911,20 @@ let B={items:[],loaded:false,t:0},BE=null,btmp=0,wiping=0;
 const PINS=['#d94141','#2f6fe0','#2e9b57','#333a42'],NOTEC={yellow:'#fff27a',pink:'#ffb3cf',blue:'#a8d8ff',green:'#b8f0b0',orange:'#ffc98a',purple:'#d7c2ff'};
 const byDue=(a,b)=>(a.due?0:1)-(b.due?0:1)||String(a.due).localeCompare(b.due)||byC(a,b);
 /* the red circle on the Board icon: things other people put on the board since this person last had it open (remembered on this phone).
-   A to-do given to this person also makes the icon flash. */
+   A to-do given to this person also makes the icon flash; a to-do for no one in particular shows a steady dot until it's done. */
 const SEEN={};
 const stored=k=>{if(SEEN[k]==null){try{SEEN[k]=localStorage.getItem(k)||''}catch(e){SEEN[k]=''}}return SEEN[k]};
 const seenAt=()=>stored('fw-bseen:'+F.me);
 
 function wbNew(){
   const me=F.me,t=seenAt(),live=B.items.filter(i=>!i._tmp),
-    open=live.filter(i=>i.kind==='todo'&&i.assignee===me&&i.done!=='Y'),
+    todo=live.filter(i=>i.kind==='todo'&&i.done!=='Y'),open=todo.filter(i=>i.assignee&&String(i.assignee).toLowerCase()===String(me).toLowerCase()),
     fresh=live.filter(i=>i.by!==me&&(String(i.created)>t||(i.assignee===me&&String(i.updated)>t))&&!(i.kind==='todo'&&i.done==='Y'));
-  return{n:fresh.length,mine:open.length>0};
+  return{n:fresh.length,mine:open.length>0,any:todo.some(i=>!i.assignee)}; // any: an open to-do for no one in particular keeps a plain dot until it's ticked off
 }
 function wbBadge(){
-  const e=$('wbbg'),w=F.me&&!$('sec-board').classList.contains('on')?wbNew():{n:0,mine:false};
-  e.hidden=!(w.n||w.mine);e.textContent=w.n?(w.n>9?'9+':w.n):'';e.classList.toggle('dot',!w.n);
+  const e=$('wbbg'),w=F.me&&!$('sec-board').classList.contains('on')?wbNew():{n:0,mine:false,any:false};
+  e.hidden=!(w.n||w.mine||w.any);e.textContent=w.n?(w.n>9?'9+':w.n):'';e.classList.toggle('dot',!w.n);
   document.querySelector('.nb[data-s=board]').classList.toggle('flash',w.mine);
 }
 const markSeen=(pad,opened)=>{if(!F.me)return;const late=B.items.reduce((m,i)=>Math.max(m,Date.parse(i.updated)||0,Date.parse(i.created)||0),0),t=new Date(Math.max(Date.now()+(pad||0),late)).toISOString();

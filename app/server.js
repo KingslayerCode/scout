@@ -673,6 +673,17 @@ function listOp_(op, a) {
       if (gone) await delRow_('Lists', x.r); // everything was bought: the list is finished too
       return Object.assign(trip, { items, total: +trip.total, gone });
     }
+    if (op === 'editTrip') { // fix up a past trip: its date and what was bought (receipts later); del removes it
+      const x = await byKey_('Trips', a.id); if (!x) throw new Error('That trip no longer exists.');
+      if (a.del) { await delRow_('Trips', x.r); return { id: a.id, gone: true }; }
+      const o = x.o, money = v => { v = Math.round(+v * 100) / 100; return v > 0 && v < 1e5 ? v : 0; };
+      if (a.at != null) { const d = new Date(a.at); if (isNaN(d)) throw new Error('That date doesn’t look right.'); o.at = d.toISOString(); } // the phone picks the day in its own time zone
+      if (a.name != null) o.name = t(a.name, 60) || o.name;
+      if (Array.isArray(a.items)) { const items = a.items.slice(0, 300).map(i => ({ t: t(i.t, 200), q: Math.max(1, Math.min(99, Math.round(+i.q) || 1)), p: money(i.p) })).filter(i => i.t);
+        o.items = JSON.stringify(items); o.total = String(Math.round(items.reduce((s, i) => s + i.p * i.q, 0) * 100) / 100); }
+      await putRow_('Trips', x.r, o); let items = []; try { items = JSON.parse(o.items || '[]'); } catch (e) { }
+      return Object.assign({}, o, { items, total: +o.total || 0 });
+    }
     throw new Error('Unknown list action.');
   });
 }
