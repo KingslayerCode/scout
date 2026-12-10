@@ -10,7 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
-<script src="server.js"></script>
+<script>/* server.js is tied to this exact page: the page's own date is in its address, so a phone can never pair a new page with an old cached server.js */
+document.write('<script src="server.js?v='+encodeURIComponent(document.lastModified)+'"><\/script>')</script>
 <script>try{var t=localStorage.getItem('fw-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}var m=new Date().getMonth();document.documentElement.dataset.season=m===11||m<2?'winter':m<5?'spring':m<8?'summer':'fall'</script>
 <style>
 :root{--bg:#0b1015;--card:#1b2531;--ink:#e8eef4;--mut:#93a3b4;--line:#2e3d4c;--soft:#223040;--acc:#2cc4d4;--onacc:#06232a;--rail:#0a1016;--bad:#ff6b6b;--warn:#ffd23f;--sh:0 12px 40px rgba(0,0,0,.5);color-scheme:dark}
