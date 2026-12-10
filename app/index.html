@@ -253,6 +253,9 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.li.held{transform:scale(.97);background:color-mix(in srgb,var(--acc) 18%,var(--soft))}
 .ldone{width:100%;margin-top:16px;min-height:52px;font-size:16px;gap:8px}.ldone svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .mvl{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}.mvb{justify-content:flex-start;gap:10px;min-height:50px;font-size:16px}.mvb .ldot{background:var(--lc)}
+.nwl{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-direction:column;gap:14px}.nwl li{display:flex;gap:12px;align-items:flex-start}
+.nwi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;font-weight:800;background:color-mix(in srgb,var(--acc) 22%,var(--soft));color:var(--acc)}
+.nwl b{font-size:16px}.nwl p{margin:2px 0 0;color:var(--mut);font-size:14.5px;line-height:1.4}
 .ln.lpast{opacity:.85}.trh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.ter .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.ter .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ltrips{padding:6px 0}
 .trp+.trp{border-top:1px solid var(--line)}.trh{width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
@@ -736,6 +739,7 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
   <div class="dvs" id="dvs"><div class="dvg" id="dvg"></div></div>
   <button class="fab dvadd" id="dvadd" type="button" aria-label="Add an event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></dialog>
 
+<dialog id="newsdlg" aria-labelledby="nwh"><h2 id="nwh"></h2><ul id="nwl" class="nwl"></ul><p class="acts"><button class="btn p" type="button" id="nwok">Got it</button></p></dialog>
 <dialog id="tedlg"><form id="tef"><h2 id="teh"></h2>
   <label class="f">Day of the trip<span class="dt"><input type="date" id="ted" required></span></label>
   <h3>Items</h3><div id="tei" class="tei"></div><button type="button" class="btn" id="teadd">+ Add item</button>
@@ -1344,7 +1348,7 @@ function renderSources(){
 function note(r){$('msg').textContent=r?'Synced '+r.count+' events.':'';
   $('errs').innerHTML=[...(S.warnings||[]),...(r?r.errors:[])].map(x=>`<li>${esc(x)}</li>`).join('')}
 async function refresh(){
-  F=await run('getFamily');lastGet=Date.now();if(F.prefs){applyTheme(F.prefs.theme);if(F.prefs.nav)applyNav(F.prefs.nav)}syncWx();render();cacheSave();
+  F=await run('getFamily');lastGet=Date.now();if(F.prefs){applyTheme(F.prefs.theme);if(F.prefs.nav)applyNav(F.prefs.nav)}syncWx();render();cacheSave();setTimeout(showNews,1500);
   if(!F.hasSaved&&!asked){asked=true;openCals()}
   else if(F.writable==null&&!S.loaded)loadSources(false).catch(()=>{});
   autoSync({show:true}); // opening the app: the dog runs if this actually syncs
@@ -1354,6 +1358,21 @@ let lastGet=Date.now(),auto=false;
 const setSyn=(t,show)=>{$('syn').textContent=t||'';const d=$('dog');clearTimeout(setSyn.h);
   if(t&&show){try{if(d.showPopover&&!d.matches(':popover-open'))d.showPopover()}catch(e){}void d.offsetWidth;d.classList.add('on')} // reflow, then fade in (no frame callback that could land late)
   else if(!t){d.classList.remove('on');setSyn.h=setTimeout(()=>{if($('syn').textContent)return;try{if(d.hidePopover&&d.matches(':popover-open'))d.hidePopover()}catch(e){}},300)}};
+/* What's new: a one-time note shown to each person after an update. To announce something new, replace NEWS (with a new id);
+   everyone sees it once, on whichever phone they open Scout on first. */
+const NEWS={id:'2026-12-shopping',title:'New in Shopping',items:[
+  ['✓','Complete trip','Done shopping? Tap <b>Complete trip</b> under the cart (twice to confirm). What you bought is saved, and a fully bought list clears itself.'],
+  ['🧾','Past trips','A new tab after your lists shows every finished trip and what it cost. Tap one to see the items. Press and hold one to fix the day, items or prices.'],
+  ['↔','Move an item','Press and hold anything that isn’t in the cart yet to move it to another list.'],
+  ['$','Real prices','Tap an item’s price to enter what it really costs. Scout remembers it for that store, for both of you.']]};
+function showNews(){
+  if(!NEWS||!F.me||!F.prefs||F.prefs.news===NEWS.id||!F.hasSaved)return;
+  try{if(localStorage.getItem('fw-news:'+F.me)===NEWS.id)return}catch(e){}
+  if(document.querySelector('dialog[open]')){setTimeout(showNews,4000);return} // don't stack on top of something else
+  $('nwh').textContent=NEWS.title;$('nwl').innerHTML=NEWS.items.map(([i,t,x])=>`<li><span class=nwi aria-hidden="true">${i}</span><div><b>${esc(t)}</b><p>${x}</p></div></li>`).join('');openD($('newsdlg'));
+}
+$('nwok').onclick=()=>{$('newsdlg').close()};
+$('newsdlg').addEventListener('close',()=>{if(!NEWS)return;try{localStorage.setItem('fw-news:'+F.me,NEWS.id)}catch(e){}if(F.prefs)F.prefs.news=NEWS.id;run('saveNews',NEWS.id).catch(()=>{})});
 async function reloadF(){const f=await run('getFamily');if(pend)return;F=f;lastGet=Date.now();if(F.prefs){applyTheme(F.prefs.theme);if(F.prefs.nav)applyNav(F.prefs.nav)}syncWx();render();cacheSave();if($('dlg').open&&!$('pane-hh').hidden)drawHousehold()}
 function autoSync(o={}){ // o.show: let the dog run (app open, coming back, pull to refresh); o.force: sync even if recent
   if(auto){if(o.show&&$('syn').textContent)setSyn($('syn').textContent,true);return}

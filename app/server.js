@@ -392,7 +392,7 @@ async function getFamily() {
   const have = new Set(prof.map(r => r.email.toLowerCase()));
   const invited = conf.filter(r => r.key.indexOf('invite:') === 0 && !have.has(r.key.slice(7))).map(r => ({ email: r.key.slice(7), at: r.value }));
   let writable = null; try { writable = JSON.parse(ls_.get(mk('writable')) || 'null'); } catch (e) {}
-  return { me, profiles: prof, invited, weather: placeOf_(cv(WX_KEY)), prefs: { theme: themePick_(cv('theme:' + me)), nav: cv('nav:' + me) },
+  return { me, profiles: prof, invited, weather: placeOf_(cv(WX_KEY)), prefs: { theme: themePick_(cv('theme:' + me)), nav: cv('nav:' + me), news: cv('news:' + me) },
     workWords: cv('workWords'),
     places: (() => { try { return JSON.parse(cv('places') || '[]'); } catch (e) { return []; } })(),
     where: Object.fromEntries(conf.filter(r => r.key.indexOf('where:') === 0 && r.value).map(r => { try { return [r.key.slice(6), JSON.parse(r.value)]; } catch (e) { return [r.key.slice(6), null]; } })), hasSaved: src.some(r => r.owner === me), writable,
@@ -401,6 +401,7 @@ async function getFamily() {
 }
 // Lists + meals in one round trip, loaded quietly after the calendar appears so those tabs open instantly.
 async function getHousehold() { const [l, i, m, c, b] = (await manyR_(['Lists', 'ListItems', 'Meals', 'Config', 'Board'])).map(a => a.map(x => x.o)); return { lists: l, items: i, meals: m, config: cfg_(c), board: b, prices: prices_((c.find(x => x.key === 'prices') || {}).value) }; }
+async function saveNews(id) { await cfgSet_('news:' + me_(), String(id || '').slice(0, 60)); return true; } // the last "What's new" this person has seen
 async function savePrefs(p) {
   if (THEMES.indexOf(p && p.theme) < 0) throw new Error('Unknown theme.');
   ls_.set('fw-theme', p.theme); await cfgSet_('theme:' + me_(), p.theme); return true;
@@ -862,7 +863,7 @@ async function savePlaces(list) {
 // ---------- the list of everything the page may ask for ----------
 const API = { getSources, saveSources, getFamily, getHousehold, savePrefs, saveProfile, googleProfile, syncMe, getRecipes, saveRecipe, deleteRecipe,
   saveEvent, deleteEvent, setSharedColor, saveSharedEvent, deleteSharedEvent, syncShared, searchPlaces, setWeatherPlace, getForecast, getInvite, inviteMember,
-  getLists, getTrips, listOp, savePrice, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
+  getLists, getTrips, saveNews, listOp, savePrice, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
 window.AUTH = AUTH;
 window.SRV = { call(fn, args) {
   const f = API[fn];
