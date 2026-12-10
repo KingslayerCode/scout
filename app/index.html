@@ -267,8 +267,10 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.teh{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.3px;margin-bottom:-2px}.teh span{padding-left:4px}.ter .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.ter .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ltrips{padding:6px 0}
 .trp+.trp{border-top:1px solid var(--line)}.trh{width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .trd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trd b{font-size:17px}.trd small{color:var(--mut);font-size:13px}.trt{font-weight:700;font-size:16px}
-.trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2}
-.tri{list-style:none;margin:0;padding:0 18px 14px}.tri li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}.tri i{color:var(--mut);font-style:normal}
+.trw{display:flex;align-items:center}.trw .trh{flex:1;min-width:0;padding-right:6px}
+.trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s;flex:none}.trp.open .trh svg{transform:rotate(180deg)}
+.tre{flex:none;width:44px;height:44px;margin-right:10px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}.tre svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tri{list-style:none;margin:0;padding:0 18px 14px}.tri li{display:grid;grid-template-columns:1fr 34px 64px 70px;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}.tri li span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.tri .trih{font-size:12px;font-weight:600;color:var(--mut);border-top:0;padding-bottom:2px}.tri i{color:var(--mut);font-style:normal}
 .lall .lalt{margin:0;font-size:15.5px;line-height:1.35;text-align:left}.lall{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:18px;border-radius:16px;background:color-mix(in srgb,var(--lc) 14%,var(--card));color:var(--lc);font-weight:700;font-size:17px}.lall span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lc);color:#fff;font-size:16px}
 .lem{padding:28px 12px}
 .lempty{text-align:center;padding:36px 20px!important}.lempty .lbig{margin:0 auto 12px;width:64px;height:64px;border-radius:20px}.lempty .lbig svg{width:34px;height:34px}.lempty h2{margin:0 0 6px;font-size:22px}
@@ -1761,9 +1763,9 @@ function drawTrips(){
   const head=`<div class=trtop><h2>Past trips</h2><div class=grp><label class="btn p" id=rcimpb>Import receipts<input type=file id=rcimp accept="application/pdf,.pdf" multiple hidden></label><button class="btn" type=button data-back>Lists</button></div></div><p class=hint id=rcimpm style="margin:-4px 4px 10px"></p>`;
   if(!T.length){$('lbody').innerHTML=head+`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>No past trips yet</h2><p class=hint>When you finish shopping, tap “Complete trip” under the cart. The trip is saved here, behind the receipt button up top.</p></div>`;return}
   const day=t=>new Date(t.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:new Date(t.at).getFullYear()!==new Date().getFullYear()?'numeric':undefined});
-  $('lbody').innerHTML=head+`<div class="card lcard ltrips">`+T.map(t=>{const n=t.items.reduce((a,i)=>a+(+i.q||1),0);
-    return `<div class="trp"><button class=trh data-trip="${esc(t.id)}" title="Edit this trip"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${PEN}</button>`
-      +`</div>`}).join('')+`</div>`;
+  $('lbody').innerHTML=head+`<div class="card lcard ltrips">`+T.map(t=>{const open=L.openTrip===t.id,n=t.items.reduce((a,i)=>a+(+i.q||1),0);
+    return `<div class="trp${open?' open':''}"><div class=trw><button class=trh data-trip="${esc(t.id)}" aria-expanded="${open}"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${CHEV}</button><button class=tre data-tedit="${esc(t.id)}" aria-label="Edit the ${esc(t.name)} trip">${PEN}</button></div>`
+      +(open?`<ul class=tri><li class=trih><span>Item</span><span>Qty</span><span>Each</span><span>Total</span></li>${t.items.map(i=>`<li><span>${esc(i.t)}</span><span>${i.q||1}</span><span>${i.p?money(i.p):'—'}</span><span>${i.p?money(i.p*(i.q||1)):''}</span></li>`).join('')}</ul>`:'')+`</div>`}).join('')+`</div>`;
 }
 /* Import receipts: each PDF becomes a past trip. If there's already a trip at that store that day (made with Complete trip),
    the receipt fills that one in instead, and the names you gave its items are learned for those receipt lines. */
@@ -2014,7 +2016,8 @@ $('lbody').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const it=id=>L.items.find(i=>i.id===id);
   const pr=e.target.closest('[data-pr]');if(pr){const i=it(pr.dataset.pr);if(i)openPrice(i);return}
   if(b.dataset.back!==undefined){L.cur=L.lists[0]?L.lists[0].id:'';drawLists();return}
-  if(b.dataset.trip){const t=(L.trips||[]).find(x=>x.id===b.dataset.trip);if(t)openTrip(t);return}
+  if(b.dataset.trip){L.openTrip=L.openTrip===b.dataset.trip?'':b.dataset.trip;drawLists();return}
+  if(b.dataset.tedit){const t=(L.trips||[]).find(x=>x.id===b.dataset.tedit);if(t)openTrip(t);return}
   if(b.dataset.done!==undefined){const l=curList();if(L.sure!==l.id){L.sure=l.id;drawLists();clearTimeout(L.st);L.st=setTimeout(()=>{L.sure='';if(sec('lists'))drawLists()},4000);return}completeTrip();return}
   if(b.dataset.q)newList(b.dataset.q);
   else if(b.dataset.other!==undefined)editList(null,true);
