@@ -265,7 +265,7 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.teh{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.3px;margin-bottom:-2px}.teh span{padding-left:4px}.ter .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.ter .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ltrips{padding:6px 0}
 .trp+.trp{border-top:1px solid var(--line)}.trh{width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .trd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trd b{font-size:17px}.trd small{color:var(--mut);font-size:13px}.trt{font-weight:700;font-size:16px}
-.trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s}.trp.open .trh svg{transform:rotate(180deg)}
+.trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2}
 .tri{list-style:none;margin:0;padding:0 18px 14px}.tri li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}.tri i{color:var(--mut);font-style:normal}
 .lall .lalt{margin:0;font-size:15.5px;line-height:1.35;text-align:left}.lall{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:18px;border-radius:16px;background:color-mix(in srgb,var(--lc) 14%,var(--card));color:var(--lc);font-weight:700;font-size:17px}.lall span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lc);color:#fff;font-size:16px}
 .lem{padding:28px 12px}
@@ -1759,9 +1759,9 @@ function drawTrips(){
   const head=`<div class=trtop><h2>Past trips</h2><button class="btn" type=button data-back>Back to lists</button></div>`;
   if(!T.length){$('lbody').innerHTML=head+`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>No past trips yet</h2><p class=hint>When you finish shopping, tap “Complete trip” under the cart. The trip is saved here, behind the receipt button up top.</p></div>`;return}
   const day=t=>new Date(t.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:new Date(t.at).getFullYear()!==new Date().getFullYear()?'numeric':undefined});
-  $('lbody').innerHTML=head+`<div class="card lcard ltrips">`+T.map(t=>{const open=L.openTrip===t.id,n=t.items.reduce((a,i)=>a+(+i.q||1),0);
-    return `<div class="trp${open?' open':''}"><button class=trh data-trip="${esc(t.id)}" aria-expanded="${open}"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${CHEV}</button>`
-      +(open?`<ul class=tri>${t.items.map(i=>`<li><span>${esc(i.t)}${i.q>1?` <i>×${i.q}</i>`:''}</span><span>${i.p?money(i.p*i.q):''}</span></li>`).join('')}</ul>`:'')+`</div>`}).join('')+`</div>`;
+  $('lbody').innerHTML=head+`<div class="card lcard ltrips">`+T.map(t=>{const n=t.items.reduce((a,i)=>a+(+i.q||1),0);
+    return `<div class="trp"><button class=trh data-trip="${esc(t.id)}" title="Edit this trip"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${PEN}</button>`
+      +`</div>`}).join('')+`</div>`;
 }
 async function loadTrips(){try{L.trips=await run('getTrips');cacheSave()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
 async function completeTrip(){
@@ -1804,37 +1804,44 @@ const loadPdf=()=>pdfP||(pdfP=new Promise((ok,no)=>{const sc=document.createElem
 async function pdfLines(file){
   const lib=await loadPdf(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[];
   for(let n=1;n<=Math.min(doc.numPages,10);n++){const tc=await (await doc.getPage(n)).getTextContent(),rows=[];
-    tc.items.filter(t=>t.str.trim()).forEach(t=>{const y=t.transform[5],x=t.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,w:[]});r.w.push({x,s:t.str})});
+    tc.items.filter(t=>t.str.trim()).forEach(t=>{const y=t.transform[5],x=t.transform[4],h=Math.abs(t.transform[3])||t.height||8;let r=rows.find(r=>Math.abs(r.y-y)<Math.max(2,h*.45));if(!r)rows.push(r={y,w:[]});r.w.push({x,s:t.str})});
     rows.sort((a,b)=>b.y-a.y).forEach(r=>out.push(r.w.sort((a,b)=>a.x-b.x).map(w=>w.s).join(' ').replace(/\s+/g,' ').trim()))}
   return out;
 }
 const RSKIP=/\b(sub-?total|total|tax|gst|pst|hst|balance|change|cash|visa|master ?card|amex|debit|credit|tend(er)?|approved|auth|card|ref(erence)?|member|items? sold|number of items|payment|account|savings total|you saved|points|rounding)\b/i;
 const RFEE=/\b(deposit|env(ironmental)? fee|eco fee|recycl\w*|bottle dep|crf)\b/i,ROFF=/\b(tpd|instant savings|coupon|discount|promo|rollback|price ?match|savings)\b/i;
-const ABBR={ks:'kirkland',kirk:'kirkland',org:'organic',gv:'great value',chkn:'chicken',chk:'chicken',brst:'breast',bnls:'boneless',sknls:'skinless',thgh:'thigh',thghs:'thighs',grnd:'ground',gr:'ground',bf:'beef',pk:'pork',mlk:'milk',chs:'cheese',chse:'cheese',mozz:'mozzarella',ched:'cheddar',yog:'yogurt',ygrt:'yogurt',bnna:'banana',strwb:'strawberries',straw:'strawberries',blueb:'blueberries',apl:'apple',pot:'potatoes',pots:'potatoes',tom:'tomatoes',onn:'onion',lett:'lettuce',brd:'bread',btr:'butter',crm:'cream',sr:'sour',wtr:'water',sprk:'sparkling',twl:'towel',twls:'towels',tp:'toilet paper',det:'detergent',laun:'laundry',crl:'cereal',oj:'orange juice',ckies:'cookies',frz:'frozen',veg:'vegetables',pb:'peanut butter',wht:'white',ww:'whole wheat'};
+const ABBR={ks:'kirkland',kirk:'kirkland',org:'organic',gv:'great value',chkn:'chicken',chk:'chicken',brst:'breast',bnls:'boneless',sknls:'skinless',thgh:'thigh',thghs:'thighs',grnd:'ground',gr:'ground',bf:'beef',pk:'pork',mlk:'milk',chs:'cheese',chse:'cheese',mozz:'mozzarella',ched:'cheddar',yog:'yogurt',ygrt:'yogurt',bnna:'banana',strwb:'strawberries',straw:'strawberries',blueb:'blueberries',apl:'apple',pot:'potatoes',pots:'potatoes',tom:'tomatoes',onn:'onion',lett:'lettuce',brd:'bread',btr:'butter',crm:'cream',sr:'sour',wtr:'water',sprk:'sparkling',twl:'towel',twls:'towels',tp:'toilet paper',det:'detergent',laun:'laundry',crl:'cereal',oj:'orange juice',ckies:'cookies',frz:'frozen',veg:'vegetables',pb:'peanut butter',wht:'white',ww:'whole wheat',grn:'green',rd:'red',yel:'yellow',bnls:'boneless',skls:'skinless',sml:'small',lrg:'large',lg:'large',med:'medium',sdl:'seedless',grp:'grapes',avo:'avocado',avoc:'avocado',cuc:'cucumber',cuke:'cucumber',brocc:'broccoli',caul:'cauliflower',mush:'mushrooms',pep:'peppers',pepp:'peppers',carr:'carrots',cel:'celery',spin:'spinach',bac:'bacon',saus:'sausage',hmbg:'hamburger',hb:'hamburger',bns:'buns',tort:'tortillas',bgl:'bagels',crackr:'crackers',choc:'chocolate',van:'vanilla',pnut:'peanut',jce:'juice',jc:'juice',cof:'coffee',cff:'coffee',bev:'beverage',sft:'soft',drk:'drink',ff:'french fries',ic:'ice cream',icecr:'ice cream',dish:'dish',soap:'soap',tiss:'tissue',bth:'bath',dsh:'dish'};
 const tidyName=n=>n.toLowerCase().split(' ').map(w=>ABBR[w]||w).join(' ').replace(/\b\d+(\.\d+)?\s*(g|kg|ml|l|lb|ct|pk|rl|oz)\b/gi,'').replace(/\s+/g,' ').trim().replace(/^./,c=>c.toUpperCase());
 function parseReceipt(lines){
-  const items=[];let total=0,date='',pend=null;
-  for(const raw of lines){
+  const items=[],totals=[];let date='',pend=null,name0='';
+  const TOT=/^\W*(grand\s+)?total\b(?!.*\b(tax|sav\w*|items?|number|disc\w*|qty|units)\b)/i,WT=/^\s*\d+(\.\d+)?\s*(kg|lb|g)\b.*@/i;
+  for(const raw0 of lines){const raw=raw0.replace(/\s+/g,' ').trim();if(!raw)continue;
     if(!date){const m=raw.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/)||raw.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/);
-      if(m){const d=m[1].length===4?new Date(+m[1],m[2]-1,+m[3]):new Date(m[3].length===2?2000+ +m[3]:+m[3],m[1]-1,+m[2]);if(!isNaN(d)&&d.getFullYear()>2000)date=key(d)}} // shortcut: reads 12/08 as Dec 8 (North American order)
-    const at=raw.match(/^\s*(\d{1,2})\s*(?:@|at)\s*\$?(\d+\.\d{2})\s*$/i);
+      if(m){const d=m[1].length===4?new Date(+m[1],m[2]-1,+m[3]):new Date(m[3].length===2?2000+ +m[3]:+m[3],m[1]-1,+m[2]);if(!isNaN(d)&&d.getFullYear()>2000&&d.getFullYear()<2100)date=key(d)}} // shortcut: reads 12/08 as Dec 8 (North American order)
+    const at=raw.match(/^\s*(\d{1,2})\s*(?:@|at|x)\s*\$?(\d+\.\d{2})\s*$/i);
     if(at){const q=+at[1],u=+at[2],pv=items[items.length-1];if(pv&&Math.abs(pv.amt-q*u)<.02)pv.q=q;else pend={q,u};continue} // "2 @ 3.47": the line above if it adds up, else the next one
-    const pm=raw.match(/(-?)\$?(\d{1,4}\.\d{2})\s*(-?)\s*[A-Z]{0,2}\s*$/);if(!pm)continue;
-    const amt=+pm[2]*(pm[1]||pm[3]?-1:1),txt=raw.slice(0,pm.index).trim();
-    if(/\btotal\b/i.test(txt)&&!/sub/i.test(txt)){if(!total)total=Math.abs(amt);continue}
-    if(RSKIP.test(txt)||!/[a-z]{2}/i.test(txt))continue;
-    if(amt<0||ROFF.test(txt)){if(items.length)items[items.length-1].off+=Math.abs(amt);continue} // a discount comes off the item above it
+    const pm=raw.match(/(-?)\$?\s?(\d{1,4}[.,]\d{2})\s*(-?)\s*[A-Za-z*]{0,2}\s*$/);
+    if(!pm){ // a name on its own line, with its weight and price on the next one (loose produce)
+      if(/[a-z]{3}/i.test(raw)&&!RSKIP.test(raw)&&!/\b(store|tel|phone|www|thank|cashier|register|trans|receipt|wholesale|supercentre|supercenter)\b/i.test(raw))name0=raw;continue}
+    const amt=+pm[2].replace(',','.')*(pm[1]||pm[3]?-1:1);let txt=raw.slice(0,pm.index).trim();
+    if(TOT.test(txt)){totals.push(Math.abs(amt));name0='';continue}
+    if(/^\W*(sub-?\s*)?totals?\b|\b(you saved|total savings|savings total)\b/i.test(txt)){name0='';continue} // summary lines (TOTAL TAX, TOTAL SAVINGS) are not discounts
+    if(amt<0||ROFF.test(txt)){if(items.length)items[items.length-1].off+=Math.abs(amt);name0='';continue} // a discount (even "/ 1234567 4.00-") comes off the item above it
+    if(RSKIP.test(txt)||/\bvoid\b/i.test(txt)){name0='';continue}
     if(RFEE.test(txt)){if(items.length)items[items.length-1].fee+=amt;continue}                   // and so does a bottle deposit
-    const name=txt.replace(/^[A-Z]\s+(?=\d)/,'').replace(/\b\d{4,}\b/g,'').replace(/\s+[A-Z]$/,'').replace(/\s+/g,' ').trim();
-    if(name){items.push({raw:txt,name,amt,q:pend&&Math.abs(amt-pend.q*pend.u)<.02?pend.q:1,off:0,fee:0});pend=null}
+    if(WT.test(txt)||!/[a-z]{2}/i.test(txt)){if(name0){txt=name0}else continue}                   // "1.23 kg @ 1.52/kg 1.87" under its name
+    name0='';
+    const name=txt.replace(/^(qty\s*)?\d{1,2}\s*x\s+/i,'').replace(/^[A-Z]\s+(?=\d)/,'').replace(/\b\d{4,}\b/g,'').replace(/\s+[A-Z]{1,2}$/,'').replace(/\s+/g,' ').trim();
+    if(name&&/[a-z]{2}/i.test(name)){const q0=+(txt.match(/^(?:qty\s*)?(\d{1,2})\s*x\s+/i)||[])[1]||1,q=pend&&Math.abs(amt-pend.q*pend.u)<.02?pend.q:q0;items.push({raw:txt,name,amt,q,off:0,fee:0})}
+    pend=null;
   }
   // the same thing scanned twice is one item bought twice
-  const merged=[];items.forEach(i=>{const m=merged.find(x=>x.name.toLowerCase()===i.name.toLowerCase()&&Math.abs(x.amt/x.q-i.amt)<.005&&!i.off&&!x.off);if(m){m.q++;m.amt+=i.amt}else merged.push(i)});
-  return{total,date,items:merged.map(i=>({raw:i.raw,name:tidyName(i.name),q:i.q,p:Math.round((i.amt-i.off+i.fee)/i.q*100)/100}))};
+  const merged=[];items.forEach(i=>{const m=merged.find(x=>x.name.toLowerCase()===i.name.toLowerCase()&&Math.abs(x.amt/x.q-i.amt/i.q)<.005&&!i.off&&!x.off);if(m){m.q+=i.q;m.amt+=i.amt}else merged.push(i)});
+  return{total:totals.length?Math.max(...totals):0,date,items:merged.filter(i=>i.amt-i.off+i.fee>0).map(i=>({raw:i.raw,name:tidyName(i.name),q:i.q,p:Math.round((i.amt-i.off+i.fee)/i.q*100)/100}))};
 }
 function matchScore(trip,rec){ // how much of the trip item's name shows up in the receipt line
   const A=sKey(trip).split(' ').filter(Boolean),B=sKey(tidyName(rec)).split(' ').filter(Boolean);if(!A.length||!B.length)return 0;
-  let hit=0,long=false;A.forEach(a=>{if(B.some(b=>a===b||(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a))))){hit++;if(a.length>=3)long=true}});
+  let hit=0,long=false;A.forEach(a=>{if(B.some(b=>a===b||(Math.min(a.length,b.length)>=4&&(a.startsWith(b)||b.startsWith(a))))){hit++;if(a.length>=3)long=true}});
   return long?hit/A.length:0;
 }
 function planReceipt(tripItems,rec){
@@ -1870,9 +1877,7 @@ $('mvl').onclick=async e=>{const b=e.target.closest('[data-mv]');if(!b||!MV)retu
   i.list=to;drawLists();cacheSave();try{await lop('setItem',{id:i.id,list:to});toast(`Moved to ${(L.lists.find(x=>x.id===to)||{}).name||'the other list'}`)}catch(e){i.list=from;drawLists();toast(e.message||'Could not move it')}};
 $('mvx').onclick=()=>{MV=null;$('mvdlg').close()};
 (()=>{const lb=$('lbody');let tm=0,x0=0,y0=0,fired=false;const stop=()=>{clearTimeout(tm);tm=0};
-  lb.addEventListener('pointerdown',e=>{fired=false;const th=e.target.closest('.trh');
-    if(th){const t=(L.trips||[]).find(x=>x.id===th.dataset.trip);if(!t)return;x0=e.clientX;y0=e.clientY;tm=setTimeout(()=>{tm=0;fired=true;swallow();openTrip(t)},500);return}
-    const li=e.target.closest('.li:not(.done)');if(!li||e.target.closest('.lqb,.ib,.ck'))return;
+  lb.addEventListener('pointerdown',e=>{fired=false;    const li=e.target.closest('.li:not(.done)');if(!li||e.target.closest('.lqb,.ib,.ck'))return;
     const b=li.querySelector('.tx[data-t]'),i=b&&L.items.find(x=>x.id===b.dataset.t);if(!i)return;x0=e.clientX;y0=e.clientY;
     tm=setTimeout(()=>{tm=0;fired=true;swallow();li.classList.add('held');setTimeout(()=>li.classList.remove('held'),300);openMove(i)},500)});
   lb.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
@@ -1965,7 +1970,7 @@ $('lbody').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const it=id=>L.items.find(i=>i.id===id);
   const pr=e.target.closest('[data-pr]');if(pr){const i=it(pr.dataset.pr);if(i)openPrice(i);return}
   if(b.dataset.back!==undefined){L.cur=L.lists[0]?L.lists[0].id:'';drawLists();return}
-  if(b.dataset.trip){L.openTrip=L.openTrip===b.dataset.trip?'':b.dataset.trip;drawLists();return}
+  if(b.dataset.trip){const t=(L.trips||[]).find(x=>x.id===b.dataset.trip);if(t)openTrip(t);return}
   if(b.dataset.done!==undefined){const l=curList();if(L.sure!==l.id){L.sure=l.id;drawLists();clearTimeout(L.st);L.st=setTimeout(()=>{L.sure='';if(sec('lists'))drawLists()},4000);return}completeTrip();return}
   if(b.dataset.q)newList(b.dataset.q);
   else if(b.dataset.other!==undefined)editList(null,true);
