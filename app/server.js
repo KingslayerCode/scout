@@ -14,7 +14,7 @@ const HEAD = {
   Lists: ['id', 'name', 'kind', 'owner', 'created', 'date', 'event'],
   Board: ['id', 'kind', 'text', 'done', 'color', 'assignee', 'due', 'by', 'created', 'updated'],
   ListItems: ['id', 'list', 'text', 'done', 'assignee', 'addedBy', 'created', 'qty'],
-  Trips: ['id', 'list', 'name', 'at', 'by', 'total', 'items'],
+  Trips: ['id', 'list', 'name', 'at', 'by', 'total', 'items', 'src'],
   Meals: ['id', 'container', 'name', 'created', 'frozen', 'moved', 'loc', 'addedBy', 'movedAt'],
   Config: ['key', 'value'],
   Events: ['sourceKey', 'owner', 'id', 'title', 'start', 'end', 'allDay', 'location'],
@@ -400,7 +400,7 @@ async function getFamily() {
     events: evs.filter(e => sel.has(e.sourceKey)).map(e => Object.assign(e, { cal: names[e.sourceKey] || '' })).concat(shr.map(sharedOut_)) };
 }
 // Lists + meals in one round trip, loaded quietly after the calendar appears so those tabs open instantly.
-async function getHousehold() { const [l, i, m, c, b] = (await manyR_(['Lists', 'ListItems', 'Meals', 'Config', 'Board'])).map(a => a.map(x => x.o)); return { lists: l, items: i, meals: m, config: cfg_(c), board: b, prices: prices_((c.find(x => x.key === 'prices') || {}).value) }; }
+async function getHousehold() { const [l, i, m, c, b] = (await manyR_(['Lists', 'ListItems', 'Meals', 'Config', 'Board'])).map(a => a.map(x => x.o)); return { lists: l, items: i, meals: m, config: cfg_(c), board: b, prices: prices_((c.find(x => x.key === 'prices') || {}).value), rcnames: prices_((c.find(x => x.key === 'rcnames') || {}).value) }; }
 async function saveNews(id) { await cfgSet_('news:' + me_(), String(id || '').slice(0, 60)); return true; } // the last "What's new" this person has seen
 async function savePrefs(p) {
   if (THEMES.indexOf(p && p.theme) < 0) throw new Error('Unknown theme.');
@@ -627,7 +627,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 async function getTrips() { // newest first; the archive is only read when someone opens it
   return (await rows_('Trips')).map(t => { let items = []; try { items = JSON.parse(t.items || '[]'); } catch (e) { } return Object.assign({}, t, { items, total: +t.total || 0 }); }).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200);
 }
-async function getLists() { const [l, i] = (await manyR_(['Lists', 'ListItems'])).map(a => a.map(x => x.o)); return { lists: l.filter(x => x.kind !== 'todo'), items: i, prices: prices_(await cfgGet_('prices')) }; } // old to-do lists stay in the sheet but are not shown
+async function getLists() { const [l, i] = (await manyR_(['Lists', 'ListItems'])).map(a => a.map(x => x.o)); return { lists: l.filter(x => x.kind !== 'todo'), items: i, prices: prices_(await cfgGet_('prices')), rcnames: prices_(await cfgGet_('rcnames')) }; } // old to-do lists stay in the sheet but are not shown
 function listOp_(op, a) {
   const me = me_(), now = new Date().toISOString(), nid = () => uuid_().slice(0, 8), t = (v, n) => clip_(v, n);
   return locked_(async () => {
@@ -674,13 +674,22 @@ function listOp_(op, a) {
       if (gone) await delRow_('Lists', x.r); // everything was bought: the list is finished too
       return Object.assign(trip, { items, total: +trip.total, gone });
     }
+    if (op === 'addTrip') { // a past trip made from an old receipt; the same receipt twice is refused
+      const src = t(a.src, 120), T = await rows_('Trips');
+      if (src && T.some(x => x.src === src)) return { dup: true };
+      const d = new Date(a.at); if (isNaN(d)) throw new Error('That receipt has no date Scout could read.');
+      const items = tripItems_(a.items); if (!items.length) throw new Error('No items on that receipt.');
+      const trip = { id: nid(), list: '', name: t(a.name, 60) || 'Receipt', at: d.toISOString(), by: me, total: String(Math.round(items.reduce((s, i) => s + i.p * i.q, 0) * 100) / 100), items: JSON.stringify(items), src };
+      await addRows_('Trips', [trip]); return Object.assign(trip, { items, total: +trip.total });
+    }
     if (op === 'editTrip') { // fix up a past trip: its date and what was bought (receipts later); del removes it
       const x = await byKey_('Trips', a.id); if (!x) throw new Error('That trip no longer exists.');
       if (a.del) { await delRow_('Trips', x.r); return { id: a.id, gone: true }; }
       const o = x.o, money = v => { v = Math.round(+v * 100) / 100; return v > 0 && v < 1e5 ? v : 0; };
       if (a.at != null) { const d = new Date(a.at); if (isNaN(d)) throw new Error('That date doesn’t look right.'); o.at = d.toISOString(); } // the phone picks the day in its own time zone
       if (a.name != null) o.name = t(a.name, 60) || o.name;
-      if (Array.isArray(a.items)) { const items = a.items.slice(0, 300).map(i => ({ t: t(i.t, 200), q: Math.max(1, Math.min(99, Math.round(+i.q) || 1)), p: money(i.p) })).filter(i => i.t);
+      if (a.src != null) o.src = t(a.src, 120);
+      if (Array.isArray(a.items)) { const items = tripItems_(a.items);
         o.items = JSON.stringify(items); o.total = String(Math.round(items.reduce((s, i) => s + i.p * i.q, 0) * 100) / 100); }
       await putRow_('Trips', x.r, o); let items = []; try { items = JSON.parse(o.items || '[]'); } catch (e) { }
       return Object.assign({}, o, { items, total: +o.total || 0 });
@@ -689,6 +698,8 @@ function listOp_(op, a) {
   });
 }
 
+// trip items: name, how many, price each, and (when it came off a receipt) which receipt line it was, so a rename can be learned
+const tripItems_ = list => (Array.isArray(list) ? list : []).slice(0, 300).map(i => { const p = Math.round(+i.p * 100) / 100, o = { t: clip_(i.t, 200), q: Math.max(1, Math.min(99, Math.round(+i.q) || 1)), p: p > 0 && p < 1e5 ? p : 0 }; if (i.r) o.r = clip_(i.r, 100); return o; }).filter(i => i.t);
 const qty_ = v => { const n = Math.round(+v); return n > 1 ? String(Math.min(n, 99)) : ''; }; // 1 is stored as blank
 // A shopping trip with a date shows on everyone's calendar as an all-day shared event; the list keeps the event's id.
 async function listOp(op, a) {
@@ -816,7 +827,7 @@ function importMeals(p) { // p.items = [{container, loc}] so every container can
 const AREA = { saveSources: 'family', savePrefs: 'family', saveNav: 'family', saveProfile: 'family', syncMe: 'family', saveEvent: 'family', deleteEvent: 'family', setSharedColor: 'family',
   saveSharedEvent: 'family', deleteSharedEvent: 'family', syncShared: 'family', setWeatherPlace: 'family', inviteMember: 'family',
   setWhere: 'family', savePlaces: 'family', saveWorkWords: 'family',
-  listOp: 'lists', savePrice: 'lists', boardOp: 'board', saveConfig: 'meals', saveMeal: 'meals', removeMeal: 'meals', importMeals: 'meals', saveRecipe: 'rec', deleteRecipe: 'rec' };
+  listOp: 'lists', savePrice: 'lists', savePrices: 'lists', saveRcNames: 'lists', boardOp: 'board', saveConfig: 'meals', saveMeal: 'meals', removeMeal: 'meals', importMeals: 'meals', saveRecipe: 'rec', deleteRecipe: 'rec' };
 const REV = { seen: null, mine: {} };
 function bump_(area) {
   const v = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -854,6 +865,17 @@ async function savePrice(key, price) { // prices the household typed in: 'item|s
     const keys = Object.keys(all); if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete all[k]); // oldest first
     await cfgPut_('prices', JSON.stringify(all)); return all; });
 }
+async function savePrices(map) { // several prices at once (from a receipt): 'item|store' -> dollars each
+  const add = {}; Object.entries(map || {}).slice(0, 400).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 120); v = Math.round(+v * 100) / 100; if (k.indexOf('|') > 0 && v > 0 && v <= 5000) add[k] = v; });
+  return locked_(async () => { const all = Object.assign(prices_(await cfgGet_('prices')), add), keys = Object.keys(all); if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete all[k]);
+    await cfgPut_('prices', JSON.stringify(all)); return all; });
+}
+async function saveRcNames(map) { // your own names for receipt lines ('costco|n2412712' -> 'Bubly grapefruit'); a blank name forgets it
+  return locked_(async () => { const all = prices_(await cfgGet_('rcnames'));
+    Object.entries(map || {}).slice(0, 400).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 100); v = clip_(v, 200); if (!k) return; if (v) all[k] = v; else delete all[k]; });
+    const keys = Object.keys(all); if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach(k => delete all[k]);
+    await cfgPut_('rcnames', JSON.stringify(all)); return all; });
+}
 async function savePlaces(list) {
   const out = (Array.isArray(list) ? list : []).slice(0, 30).map(p => ({ label: String(p.label || '').trim().slice(0, 40), addr: String(p.addr || '').trim().slice(0, 120), lat: +p.lat, lon: +p.lon }))
     .filter(p => p.label && isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180);
@@ -863,7 +885,7 @@ async function savePlaces(list) {
 // ---------- the list of everything the page may ask for ----------
 const API = { getSources, saveSources, getFamily, getHousehold, savePrefs, saveProfile, googleProfile, syncMe, getRecipes, saveRecipe, deleteRecipe,
   saveEvent, deleteEvent, setSharedColor, saveSharedEvent, deleteSharedEvent, syncShared, searchPlaces, setWeatherPlace, getForecast, getInvite, inviteMember,
-  getLists, getTrips, saveNews, listOp, savePrice, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
+  getLists, getTrips, saveNews, listOp, savePrice, savePrices, saveRcNames, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
 window.AUTH = AUTH;
 window.SRV = { call(fn, args) {
   const f = API[fn];

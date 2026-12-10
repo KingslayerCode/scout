@@ -261,6 +261,7 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .rcb h3{margin:14px 0 6px}.rcr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}.rcr input[type=checkbox]{width:20px;height:20px;flex:none}
 .rcr>span:not(.rcp){flex:1;min-width:0;display:flex;flex-direction:column}.rcr small{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rcp{font-weight:700;white-space:nowrap}.rcp s{color:var(--mut);font-weight:400}
 .rcn{flex:1;min-width:0;margin:0}#rcbtn{cursor:pointer}
+.trtop .grp{display:flex;gap:8px}#rcimpb{cursor:pointer}
 .trtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}.trtop h2{margin:0;font-size:22px}
 #lpast svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}#lpast[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}.trh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tei{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.ter{display:grid;grid-template-columns:1fr 54px 76px 40px;gap:6px;align-items:center}.ter input{margin:0;min-width:0}.teh{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.3px;margin-bottom:-2px}.teh span{padding-left:4px}.ter .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.ter .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ltrips{padding:6px 0}
@@ -945,7 +946,7 @@ let S={sources:[],loaded:0,dirty:false},F={events:[],profiles:[],me:'',writable:
 let pend=0;const mut=(fn,...a)=>{pend++;return run(fn,...a).finally(()=>{pend--})};
 /* last-known data is kept on the device so the app paints instantly, then refreshes quietly */
 const CK='fw-cache-1';let ct;
-function cacheSave(){clearTimeout(ct);ct=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify({WX:{place:WX.place,days:WX.days,cur:WX.cur,t:WX.t},F,L:{lists:L.lists,items:L.items,prices:L.prices,trips:L.trips},M:{meals:M.meals,cfg:M.cfg},B:B.items.filter(i=>!i._tmp)}))}catch(e){}},500)}
+function cacheSave(){clearTimeout(ct);ct=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify({WX:{place:WX.place,days:WX.days,cur:WX.cur,t:WX.t},F,L:{lists:L.lists,items:L.items,prices:L.prices,trips:L.trips,rcnames:L.rcn},M:{meals:M.meals,cfg:M.cfg},B:B.items.filter(i=>!i._tmp)}))}catch(e){}},500)}
 function paintCache(){
   let c=null;try{c=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
   if(!c||!c.F||!c.F.me)return false;
@@ -1716,7 +1717,7 @@ const byC=(a,b)=>String(a.created).localeCompare(String(b.created));
 const curList=()=>L.lists.find(l=>l.id===L.cur);
 const STORES=['Costco','Walmart','Co-op'],SCOL={costco:'#e5484d',walmart:'#3e63dd','co-op':'#30a46c'},OCOL=['#f76b15','#8e4ec6','#12a594','#d6409f'];
 const lcol=l=>SCOL[String(l.name).trim().toLowerCase()]||OCOL[hsh(String(l.name).toLowerCase())%OCOL.length];
-const setLists=r=>{if(r.prices)L.prices=r.prices;const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list));L.loaded=true;L.t=Date.now();if(!curList()&&L.cur!=='__past')L.cur=L.lists[0]?L.lists[0].id:''};
+const setLists=r=>{if(r.prices)L.prices=r.prices;if(r.rcnames)L.rcn=r.rcnames;const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list));L.loaded=true;L.t=Date.now();if(!curList()&&L.cur!=='__past')L.cur=L.lists[0]?L.lists[0].id:''};
 function tripDays(l){return l.date?Math.round((pd8(l.date)-today0())/864e5):null}
 const tripRank=l=>{const n=tripDays(l);return n==null?1:n<0?2:0};
 const tripOrder=(a,b)=>tripRank(a)-tripRank(b)||(tripRank(a)===0?String(a.date).localeCompare(b.date):tripRank(a)===2?String(b.date).localeCompare(a.date):0)||byC(a,b);
@@ -1757,13 +1758,40 @@ function suggest(l,now=Date.now()){
 function drawTrips(){
   const T=L.trips;
   if(!T){$('lbody').innerHTML='<div class="skel skcard"></div>';loadTrips();return}
-  const head=`<div class=trtop><h2>Past trips</h2><button class="btn" type=button data-back>Back to lists</button></div>`;
+  const head=`<div class=trtop><h2>Past trips</h2><div class=grp><label class="btn p" id=rcimpb>Import receipts<input type=file id=rcimp accept="application/pdf,.pdf" multiple hidden></label><button class="btn" type=button data-back>Lists</button></div></div><p class=hint id=rcimpm style="margin:-4px 4px 10px"></p>`;
   if(!T.length){$('lbody').innerHTML=head+`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>No past trips yet</h2><p class=hint>When you finish shopping, tap “Complete trip” under the cart. The trip is saved here, behind the receipt button up top.</p></div>`;return}
   const day=t=>new Date(t.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:new Date(t.at).getFullYear()!==new Date().getFullYear()?'numeric':undefined});
   $('lbody').innerHTML=head+`<div class="card lcard ltrips">`+T.map(t=>{const n=t.items.reduce((a,i)=>a+(+i.q||1),0);
     return `<div class="trp"><button class=trh data-trip="${esc(t.id)}" title="Edit this trip"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${PEN}</button>`
       +`</div>`}).join('')+`</div>`;
 }
+/* Import receipts: each PDF becomes a past trip. If there's already a trip at that store that day (made with Complete trip),
+   the receipt fills that one in instead, and the names you gave its items are learned for those receipt lines. */
+$('lbody').addEventListener('change',async e=>{if(e.target.id!=='rcimp')return;const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  const msg=t=>{const m=$('rcimpm');if(m)m.textContent=t},got=[],res={add:0,merge:0,dup:0,bad:[]};
+  for(const [n,f] of files.entries()){msg(`Reading receipt ${n+1} of ${files.length}…`);
+    try{const lines=await pdfLines(f);if(!lines.length)throw new Error('no text (a photo or scan)');const store=storeOf(lines)||'Receipt',rec=useNames(parseReceipt(lines),store);
+      if(!rec.items.length)throw new Error('no items found');got.push({f,store,rec,date:rec.date||key(new Date(f.lastModified))})}
+    catch(x){res.bad.push(`${f.name}: ${x.message||x}`)}}
+  got.sort((a,b)=>a.date.localeCompare(b.date)); // oldest first, so the newest price is the one remembered
+  const prices={},names=[];
+  for(const [n,g] of got.entries()){msg(`Saving trip ${n+1} of ${got.length}…`);const {store,rec,date}=g,[y,m,d]=date.split('-').map(Number),at=new Date(y,m-1,d,12).toISOString();
+    const sum=Math.round(rec.items.reduce((a,i)=>a+i.p*i.q,0)*100)/100,src=`${store}|${date}|${rec.total||sum}|${rec.items.length}`.toLowerCase();
+    try{if((L.trips||[]).some(t=>t.src===src)){res.dup++;continue}
+      const same=(L.trips||[]).find(t=>!t.src&&t.name.toLowerCase()===store.toLowerCase()&&key(new Date(t.at))===date);
+      let trip;
+      if(same){const P=planReceipt(same.items.map(i=>({...i})),rec),items=same.items.map(i=>({...i}));
+        P.match.forEach(mm=>{const t=items[mm.ti];t.p=mm.r.p;t.r=mm.r.r;if(mm.r.q>1)t.q=mm.r.q});P.added.forEach(r=>items.push({t:r.name,q:r.q,p:r.p,r:r.r}));
+        learnNames(items.filter(i=>i.r));trip=await lop('editTrip',{id:same.id,items:items.map(({t,q,p,r})=>r?{t,q,p,r}:{t,q,p}),src});res.merge++;
+        trip.items.forEach(i=>prices[pKey(i.t,store)]=i.p)}
+      else{trip=await lop('addTrip',{name:store,at,src,items:rec.items.map(i=>({t:i.name,q:i.q,p:i.p,r:i.r}))});if(trip.dup){res.dup++;continue}res.add++;
+        trip.items.forEach(i=>prices[pKey(i.t,store)]=i.p)}
+      L.trips=(L.trips||[]).filter(t=>t.id!==trip.id).concat(trip).sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
+    catch(x){res.bad.push(`${g.f.name}: ${x.message||x}`)}}
+  if(Object.keys(prices).length){L.prices=Object.assign({},L.prices,prices);mut('savePrices',prices).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})}
+  cacheSave();drawLists();
+  msg([res.add&&`${res.add} trip${res.add>1?'s':''} added`,res.merge&&`${res.merge} filled into a trip you already had`,res.dup&&`${res.dup} already imported`,res.bad.length&&`couldn’t read: ${res.bad.join('; ')}`].filter(Boolean).join(' · ')||'Nothing to import.');
+});
 async function loadTrips(){try{L.trips=await run('getTrips');cacheSave()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
 async function completeTrip(){
   const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
@@ -1793,7 +1821,8 @@ $('tef').onsubmit=e=>{e.preventDefault();teRead();const [y,m,d]=$('ted').value.s
   const items=TE.items.filter(i=>i.t),learn=items.filter(i=>i.p&&i.p!==i.o); // typed a new price: remember it for that store
   items.forEach(i=>{if(!i.p)i.p=priceOf(i.t,TE.name)}); // left blank: keep the guess
   learn.forEach(i=>{const k=pKey(i.t,TE.name);L.prices=Object.assign({},L.prices,{[k]:i.p});mut('savePrice',k,i.p).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})});
-  putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p})=>({t,q,p}))})};
+  learnNames(items);
+  putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p,r})=>r?{t,q,p,r}:{t,q,p})})};
 $('tedel').onclick=()=>{if($('tedel').dataset.sure){putTrip({id:TE.id,del:true});return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
 /* ---- Receipts: read a PDF receipt (Costco, Walmart, Co-op e-receipts) right on the phone, no outside service.
    pdf.js pulls the text out, lines are rebuilt from where the words sit, and each line with a price becomes an item.
@@ -1807,7 +1836,8 @@ async function pdfLines(file){
   for(let n=1;n<=Math.min(doc.numPages,10);n++){const tc=await (await doc.getPage(n)).getTextContent(),rows=[];
     tc.items.filter(t=>t.str.trim()).forEach(t=>{const y=t.transform[5],x=t.transform[4],h=Math.abs(t.transform[3])||t.height||8;let r=rows.find(r=>Math.abs(r.y-y)<Math.max(2,h*.45));if(!r)rows.push(r={y,w:[]});r.w.push({x,s:t.str})});
     rows.sort((a,b)=>b.y-a.y).forEach(r=>out.push(r.w.sort((a,b)=>a.x-b.x).map(w=>w.s).join(' ').replace(/\s+/g,' ').trim()))}
-  return out;
+  try{const m=await doc.getMetadata();out.meta=[m.info&&m.info.Creator,m.info&&m.info.Title,m.info&&m.info.Author].filter(Boolean).join(' ')}catch(e){out.meta=''} // Costco's e-receipt names itself only here
+  out.file=file.name||'';return out;
 }
 const RSKIP=/\b(sub-?total|total|tax|gst|pst|hst|balance|change|cash|visa|master ?card|amex|debit|credit|tend(er)?|approved|auth|card|ref(erence)?|member|items? sold|number of items|payment|account|savings total|you saved|points|rounding|amount|chip|purchase)\b/i;
 const RFEE=/\b(deposit|env(iro|ironmental)? ?fee|eco ?fee|recycl\w*|bottle dep|crf)\b/i,ROFF=/\b(tpd|instant savings|coupon|discount|promo|rollback|price ?match|savings)\b/i;
@@ -1835,13 +1865,19 @@ function parseReceipt(lines){
     if(WT.test(txt)||!/[a-z]{2}/i.test(txt)){if(!name0)continue;if(RFEE.test(name0)){if(items.length)items[items.length-1].fee+=amt;name0='';continue}txt=name0} // "1.23 kg @ 1.52/kg 1.87" under its name
     name0='';
     const name=txt.replace(/^(qty\s*)?\d{1,2}\s*x\s+/i,'').replace(/^[A-Z]\s+(?=\d)/,'').replace(/^\d{2,}\s+/,'').replace(/\*+/g,' ').replace(/\b\d{4,}\b/g,'').replace(/\s+[A-Z]{1,2}$/,'').replace(/\s+/g,' ').trim();
-    if(name&&/[a-z]{2}/i.test(name)){const q0=+(txt.match(/^(?:qty\s*)?(\d{1,2})\s*x\s+/i)||[])[1]||1,q=pend&&Math.abs(amt-pend.q*pend.u)<.02?pend.q:q0;items.push({raw:txt,name,amt,q,off:0,fee:0})}
+    const code=(txt.match(/^(?:[A-Z]\s+)?(\d{4,})\b/)||[])[1];
+    if(name&&/[a-z]{2}/i.test(name)){const q0=+(txt.match(/^(?:qty\s*)?(\d{1,2})\s*x\s+/i)||[])[1]||1,q=pend&&Math.abs(amt-pend.q*pend.u)<.02?pend.q:q0;items.push({raw:txt,name,amt,q,off:0,fee:0,k:code?'n'+code:'t'+sKey(tidyName(name))})}
     pend=null;
   }
   // the same thing scanned twice is one item bought twice
   const merged=[];items.forEach(i=>{const m=merged.find(x=>x.name.toLowerCase()===i.name.toLowerCase()&&Math.abs(x.amt/x.q-i.amt/i.q)<.005&&!i.off&&!x.off);if(m){m.q+=i.q;m.amt+=i.amt}else merged.push(i)});
-  return{total:totals.length?Math.max(...totals):0,sub,date,items:merged.filter(i=>i.amt-i.off+i.fee>0).map(i=>({raw:i.raw,name:tidyName(i.name),q:i.q,p:Math.round((i.amt-i.off+i.fee)/i.q*100)/100}))};
+  return{total:totals.length?Math.max(...totals):0,sub,date,items:merged.filter(i=>i.amt-i.off+i.fee>0).map(i=>({raw:i.raw,k:i.k,name:tidyName(i.name),q:i.q,p:Math.round((i.amt-i.off+i.fee)/i.q*100)/100}))};
 }
+/* your names for receipt lines: once you rename "BUBLY PBCM" to "Bubly grapefruit", that line always reads that way at that store */
+function useNames(rec,store){const st=String(store).trim().toLowerCase();rec.items.forEach(i=>{i.r=st+'|'+i.k;const n=(L.rcn||{})[i.r];if(n){i.name=n;i.mine=true}});return rec}
+function learnNames(items){const add={};items.forEach(i=>{if(i.r&&i.t&&(L.rcn||{})[i.r]!==i.t)add[i.r]=i.t});if(!Object.keys(add).length)return;
+  L.rcn=Object.assign({},L.rcn,add);cacheSave();mut('saveRcNames',add).then(r=>{L.rcn=r;cacheSave()}).catch(()=>{})}
+const storeOf=lines=>{const t=(lines.slice(0,12).join(' ')+' '+(lines.meta||'')+' '+(lines.file||'')).toLowerCase()+(/\bwhse:/i.test(lines.join(' '))?' costco':'');return /costco/.test(t)?'Costco':/walmart/.test(t)?'Walmart':/co-?op/.test(t)?'Co-op':/superstore/.test(t)?'Superstore':/sobeys/.test(t)?'Sobeys':/safeway/.test(t)?'Safeway':/no ?frills/.test(t)?'No Frills':/save-?on/.test(t)?'Save-On-Foods':''};
 function matchScore(trip,rec){ // how much of the trip item's name shows up in the receipt line
   const A=sKey(trip).split(' ').filter(Boolean),B=sKey(tidyName(rec)).split(' ').filter(Boolean);if(!A.length||!B.length)return 0;
   let hit=0,long=false;A.forEach(a=>{if(B.some(b=>a===b||(Math.min(a.length,b.length)>=4&&(a.startsWith(b)||b.startsWith(a))))){hit++;if(a.length>=3)long=true}});
@@ -1849,15 +1885,19 @@ function matchScore(trip,rec){ // how much of the trip item's name shows up in t
 }
 function planReceipt(tripItems,rec){
   const pairs=[];tripItems.forEach((t,ti)=>rec.items.forEach((r,ri)=>{const sc=matchScore(t.t,r.raw+' '+r.name);if(sc>=.5)pairs.push({ti,ri,sc})}));
-  pairs.sort((a,b)=>b.sc-a.sc);const usedT=new Set(),usedR=new Set(),match=[];
+  const usedT=new Set(),usedR=new Set(),match=[];
+  tripItems.forEach((t,ti)=>rec.items.forEach((r,ri)=>{if(r.r&&t.r===r.r)pairs.push({ti,ri,sc:3});else if(r.mine&&sKey(r.name)===sKey(t.t))pairs.push({ti,ri,sc:2})}));
+  pairs.sort((a,b)=>b.sc-a.sc);
   pairs.forEach(m=>{if(usedT.has(m.ti)||usedR.has(m.ri))return;usedT.add(m.ti);usedR.add(m.ri);match.push(m)});
+  tripItems.forEach((t,ti)=>{if(usedT.has(ti)||!t.p)return; // the same receipt again: a line with exactly this price and count is this item, whatever it's called
+    const c=rec.items.map((r,ri)=>[r,ri]).filter(([r,ri])=>!usedR.has(ri)&&Math.abs(r.p-t.p)<.005&&r.q===(t.q||1));if(c.length===1){usedT.add(ti);usedR.add(c[0][1]);match.push({ti,ri:c[0][1],sc:1})}});
   return{match:match.map(m=>({ti:m.ti,r:rec.items[m.ri]})),added:rec.items.filter((r,ri)=>!usedR.has(ri)),missing:tripItems.filter((t,ti)=>!usedT.has(ti)),total:rec.total,sub:rec.sub,date:rec.date};
 }
 let RC2=null;
 $('rcfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!TE)return;
   $('temsg').textContent='Reading the receipt…';
   try{const lines=await pdfLines(f);if(!lines.length)throw new Error('This PDF has no text in it (it’s a photo or a scan), so it can’t be read here.');
-    const rec=parseReceipt(lines);if(!rec.items.length)throw new Error('Couldn’t find any items with prices on that receipt.');
+    const rec=useNames(parseReceipt(lines),TE.name);if(!rec.items.length)throw new Error('Couldn’t find any items with prices on that receipt.');
     teRead();RC2=planReceipt(TE.items,rec);$('temsg').textContent='';drawRC();openD($('rcdlg'))}
   catch(x){$('temsg').textContent=x.message||'Could not read that receipt.'}};
 function drawRC(){const P=RC2,sum=P.match.reduce((a,m)=>a+m.r.p*m.r.q,0)+P.added.reduce((a,r)=>a+r.p*r.q,0);
@@ -1868,8 +1908,8 @@ function drawRC(){const P=RC2,sum=P.match.reduce((a,m)=>a+m.r.p*m.r.q,0)+P.added
     +(P.added.length?`<h3>Missed on the trip</h3>`+P.added.map((r,k)=>`<div class=rcr><input type=checkbox data-ra="${k}" checked aria-label="Add it"><input type=text class=rcn data-rn="${k}" value="${esc(r.name)}" aria-label="Name"><span class=rcp>${money(r.p)}${r.q>1?` ×${r.q}`:''}</span></div>`).join(''):'')
     +(P.missing.length?`<h3>Not on the receipt</h3><p class=hint style="margin:0">${P.missing.map(t=>esc(t.t)).join(', ')}: left as they are.</p>`:'')}
 $('rcok').onclick=()=>{const P=RC2,b=$('rcb');
-  P.match.forEach((m,k)=>{if(!b.querySelector(`[data-rm="${k}"]`).checked)return;const t=TE.items[m.ti];t.p=m.r.p;if(m.r.q>1)t.q=m.r.q});
-  P.added.forEach((r,k)=>{if(!b.querySelector(`[data-ra="${k}"]`).checked)return;const n=b.querySelector(`[data-rn="${k}"]`).value.trim();if(n)TE.items.push({t:n,q:r.q,p:r.p})});
+  P.match.forEach((m,k)=>{if(!b.querySelector(`[data-rm="${k}"]`).checked)return;const t=TE.items[m.ti];t.p=m.r.p;t.r=m.r.r;if(m.r.q>1)t.q=m.r.q});
+  P.added.forEach((r,k)=>{if(!b.querySelector(`[data-ra="${k}"]`).checked)return;const n=b.querySelector(`[data-rn="${k}"]`).value.trim();if(n)TE.items.push({t:n,q:r.q,p:r.p,r:r.r})});
   const rd=b.querySelector('[data-rd]');if(rd&&rd.checked)$('ted').value=P.date;
   RC2=null;$('rcdlg').close();drawTE();$('temsg').textContent='Receipt applied. Check it over, then tap Save.'};
 $('rcx').onclick=()=>{RC2=null;$('rcdlg').close()};
