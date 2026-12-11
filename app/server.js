@@ -379,6 +379,13 @@ const sharedOut_ = r => Object.assign({}, r, { sourceKey: 'shared', owner: SHARE
 const SHARED_OWNER = '*shared', SHARED_DEF = '#f2a900', SHARED_MARK = 'household-app-shared-events';
 const sharedColor_ = conf => { const v = conf.find(r => r.key === 'sharedColor'); return v && /^#[0-9a-f]{6}$/i.test(v.value) ? v.value : SHARED_DEF; };
 const themePick_ = saved => { const t = THEMES.indexOf(saved) >= 0 ? saved : ls_.get('fw-theme'); return THEMES.indexOf(t) >= 0 ? t : 'dark'; }; // saved with the person in the sheet, so it follows them to every device
+/* Dev tools show only for the Scout sheet's owner (the person who set Scout up). Found once from Google Drive, then kept in Config. */
+async function owner_(conf) {
+  const k = (conf.find(x => x.key === 'owner') || {}).value; if (k) return String(k).toLowerCase();
+  try { const f = await g('https://www.googleapis.com/drive/v3/files/' + SHEET_ID + '?fields=owners(emailAddress)&supportsAllDrives=true'), o = ((f.owners || [])[0] || {}).emailAddress;
+    if (o) { await cfgSet_('owner', o.toLowerCase()); return o.toLowerCase(); } } catch (e) { /* not found: no dev tools rather than the wrong person */ }
+  return '';
+}
 async function getFamily() {
   const me = me_();
   let [prof, src, conf, shr, evs] = (await manyR_(['Profiles', 'Sources', 'Config', 'SharedEvents', 'Events'])).map(a => a.map(x => x.o));
@@ -395,7 +402,7 @@ async function getFamily() {
   const have = new Set(prof.map(r => r.email.toLowerCase()));
   const invited = conf.filter(r => r.key.indexOf('invite:') === 0 && !have.has(r.key.slice(7))).map(r => ({ email: r.key.slice(7), at: r.value }));
   let writable = null; try { writable = JSON.parse(ls_.get(mk('writable')) || 'null'); } catch (e) {}
-  return { me, profiles: prof, invited, weather: placeOf_(cv(WX_KEY)), prefs: { theme: themePick_(cv('theme:' + me)), nav: cv('nav:' + me), news: cv('news:' + me) },
+  return { me, dev: (await owner_(conf)) === me.toLowerCase(), profiles: prof, invited, weather: placeOf_(cv(WX_KEY)), prefs: { theme: themePick_(cv('theme:' + me)), nav: cv('nav:' + me), news: cv('news:' + me) },
     workWords: cv('workWords'),
     places: (() => { try { return JSON.parse(cv('places') || '[]'); } catch (e) { return []; } })(),
     where: Object.fromEntries(conf.filter(r => r.key.indexOf('where:') === 0 && r.value).map(r => { try { return [r.key.slice(6), JSON.parse(r.value)]; } catch (e) { return [r.key.slice(6), null]; } })), hasSaved: src.some(r => r.owner === me), writable,
@@ -849,7 +856,7 @@ function importMeals(p) { // p.items = [{container, loc}] so every container can
 const AREA = { saveSources: 'family', savePrefs: 'family', saveNav: 'family', saveProfile: 'family', syncMe: 'family', saveEvent: 'family', deleteEvent: 'family', setSharedColor: 'family',
   saveSharedEvent: 'family', deleteSharedEvent: 'family', syncShared: 'family', setWeatherPlace: 'family', inviteMember: 'family',
   setWhere: 'family', savePlaces: 'family', saveWorkWords: 'family',
-  listOp: 'lists', savePrice: 'lists', savePrices: 'lists', saveRcNames: 'lists', boardOp: 'board', saveConfig: 'meals', saveMeal: 'meals', removeMeal: 'meals', importMeals: 'meals', saveRecipe: 'rec', deleteRecipe: 'rec' };
+  listOp: 'lists', savePrice: 'lists', savePrices: 'lists', saveRcNames: 'lists', memEdit: 'lists', boardOp: 'board', saveConfig: 'meals', saveMeal: 'meals', removeMeal: 'meals', importMeals: 'meals', saveRecipe: 'rec', deleteRecipe: 'rec' };
 const REV = { seen: null, mine: {} };
 function bump_(area) {
   const v = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -902,6 +909,22 @@ async function saveItemNames(list) { // names you've used on trips and receipts;
     add.forEach((n, k) => { const r = rows.find(x => x.key === k); if (r) { r.uses = String((+r.uses || 1) + 1); r.name = n; r.at = at; } else rows.push({ key: k, name: n, uses: '1', at }); });
     await write_('Items', rows); return names_(rows); });
 }
+async function memEdit(a) { // dev tools: corrections to the item table in one go. items: [{from, to}] renames or merges (to '' removes); names and prices: key -> value, null removes
+  a = a || {};
+  return locked_(async () => {
+    if (Array.isArray(a.items) && a.items.length) { let rows = await rows_('Items'); const at = new Date().toISOString();
+      a.items.slice(0, 200).forEach(({ from, to }) => { const fk = nameKey_(from), r = rows.find(x => x.key === fk); to = clip_(to, 200);
+        if (!to) { rows = rows.filter(x => x.key !== fk); return; }
+        const tk = nameKey_(to), t = rows.find(x => x.key === tk && x !== r);
+        if (t) { t.uses = String((+t.uses || 1) + (r ? +r.uses || 1 : 0)); t.name = to; t.at = at; rows = rows.filter(x => x !== r); }
+        else if (r) { r.key = tk; r.name = to; r.at = at; } else rows.push({ key: tk, name: to, uses: '1', at }); });
+      await write_('Items', rows); }
+    const clean = (m, n) => { const o = {}; Object.entries(m || {}).slice(0, 600).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 120); if (k) o[k] = v == null || v === '' ? null : n ? (Math.round(+v * 100) / 100 > 0 ? Math.round(+v * 100) / 100 : null) : clip_(v, 200); }); return o; };
+    const nm = clean(a.names), pm = clean(a.prices, true);
+    if (Object.keys(nm).length) await memPut_('Names', nm); if (Object.keys(pm).length) await memPut_('Prices', pm);
+    const [p, n, it] = (await manyR_(['Prices', 'Names', 'Items'])).map(x => x.map(y => y.o)); return Object.assign({ names: names_(it) }, await mem_(p, n, []));
+  });
+}
 const memNow_ = async () => { const [p, n] = (await manyR_(['Prices', 'Names'])).map(a => a.map(x => x.o)); return mem_(p, n, []); };
 async function savePlaces(list) {
   const out = (Array.isArray(list) ? list : []).slice(0, 30).map(p => ({ label: String(p.label || '').trim().slice(0, 40), addr: String(p.addr || '').trim().slice(0, 120), lat: +p.lat, lon: +p.lon }))
@@ -912,7 +935,7 @@ async function savePlaces(list) {
 // ---------- the list of everything the page may ask for ----------
 const API = { getSources, saveSources, getFamily, getHousehold, savePrefs, saveProfile, googleProfile, syncMe, getRecipes, saveRecipe, deleteRecipe,
   saveEvent, deleteEvent, setSharedColor, saveSharedEvent, deleteSharedEvent, syncShared, searchPlaces, setWeatherPlace, getForecast, getInvite, inviteMember,
-  getLists, getTrips, saveNews, listOp, savePrice, savePrices, saveRcNames, saveItemNames, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
+  getLists, getTrips, saveNews, listOp, savePrice, savePrices, saveRcNames, saveItemNames, memEdit, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
 window.AUTH = AUTH;
 window.SRV = { call(fn, args) {
   const f = API[fn];
