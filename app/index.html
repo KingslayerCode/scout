@@ -758,7 +758,7 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
 <dialog id="newsdlg" aria-labelledby="nwh"><h2 id="nwh"></h2><ul id="nwl" class="nwl"></ul><p class="acts"><button class="btn p" type="button" id="nwok">Got it</button></p></dialog>
 <dialog id="devdlg" aria-labelledby="dvh"><div class="dvtop"><h2 id="dvh">Item &amp; price table</h2><button class="btn" type="button" id="devx">Done</button></div>
   <button class="btn" type="button" id="dvreb" style="margin-top:10px;width:100%">Rebuild from past trips</button>
-  <input type="search" id="dvq" placeholder="Search items or receipt numbers" aria-label="Search the table" autocomplete="off"><p class="hint" id="dvsum"></p><div id="dvlist" class="dvlist"></div></dialog>
+  <div class="chips" id="dvst" style="margin-top:10px"></div><input type="search" id="dvq" placeholder="Search items or receipt numbers" aria-label="Search the table" autocomplete="off"><p class="hint" id="dvsum"></p><div id="dvlist" class="dvlist"></div></dialog>
 <dialog id="tedlg"><form id="tef"><h2 id="teh"></h2>
   <label class="f">Day of the trip<span class="dt"><input type="date" id="ted" required></span></label>
   <h3>Items</h3><div id="tei" class="tei"></div><div class="grp"><button type="button" class="btn" id="teadd">+ Add item</button><label class="btn" id="rcbtn"><input type="file" id="rcfile" accept="application/pdf,.pdf" hidden>🧾 Scan receipt (PDF)</label></div>
@@ -1787,7 +1787,6 @@ $('lbody').addEventListener('change',async e=>{if(e.target.id!=='rcimp')return;c
       if(!rec.items.length)throw new Error('no items found');got.push({f,store,rec,date:rec.date||key(new Date(f.lastModified))})}
     catch(x){res.bad.push(`${f.name}: ${x.message||x}`)}}
   got.sort((a,b)=>a.date.localeCompare(b.date)); // oldest first, so the newest price is the one remembered
-  const prices={},names=[];
   for(const [n,g] of got.entries()){msg(`Saving trip ${n+1} of ${got.length}…`);const {store,rec,date}=g,[y,m,d]=date.split('-').map(Number),at=new Date(y,m-1,d,12).toISOString();
     const sum=Math.round(rec.items.reduce((a,i)=>a+i.p*i.q,0)*100)/100,src=`${store}|${date}|${rec.total||sum}|${rec.items.length}`.toLowerCase();
     try{if((L.trips||[]).some(t=>t.src===src)){res.dup++;continue}
@@ -1795,27 +1794,24 @@ $('lbody').addEventListener('change',async e=>{if(e.target.id!=='rcimp')return;c
       let trip;
       if(same){const P=planReceipt(same.items.map(i=>({...i})),rec),items=same.items.map(i=>({...i}));
         P.match.forEach(mm=>{const t=items[mm.ti];t.p=mm.r.p;t.r=mm.r.r;if(mm.r.q>1)t.q=mm.r.q});P.added.forEach(r=>items.push({t:r.name,q:r.q,p:r.p,r:r.r}));
-        learnNames(items.filter(i=>i.r));trip=await lop('editTrip',{id:same.id,items:items.map(({t,q,p,r})=>r?{t,q,p,r}:{t,q,p}),src});res.merge++;
-        trip.items.forEach(i=>{if(i.r&&i.p)prices[pKey(i.t,store)]=i.p})}
-      else{trip=await lop('addTrip',{name:store,at,src,items:rec.items.map(i=>({t:i.name,q:i.q,p:i.p,r:i.r}))});if(trip.dup){res.dup++;continue}res.add++;
-        trip.items.forEach(i=>{if(i.p)prices[pKey(i.t,store)]=i.p})}
-      recordNames(trip.items.map(i=>i.t));L.trips=(L.trips||[]).filter(t=>t.id!==trip.id).concat(trip).sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
+        trip=await lop('editTrip',{id:same.id,items:items.map(({t,q,p,r,g})=>Object.assign({t,q,p},r?{r}:{},g?{g}:{})),src});res.merge++}
+      else{trip=await lop('addTrip',{name:store,at,src,items:rec.items.map(i=>({t:i.name,q:i.q,p:i.p,r:i.r}))});if(trip.dup){res.dup++;continue}res.add++}
+      L.trips=(L.trips||[]).filter(t=>t.id!==trip.id).concat(trip).sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
     catch(x){res.bad.push(`${g.f.name}: ${x.message||x}`)}}
-  if(Object.keys(prices).length){L.prices=Object.assign({},L.prices,prices);mut('savePrices',prices).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})}
+  [...new Set(got.map(g=>g.store))].forEach(st=>syncStore(st).catch(()=>{}));
   cacheSave();drawLists();
   msg([res.add&&`${res.add} trip${res.add>1?'s':''} added`,res.merge&&`${res.merge} filled into a trip you already had`,res.dup&&`${res.dup} already imported`,res.bad.length&&`couldn’t read: ${res.bad.join('; ')}`].filter(Boolean).join(' · ')||'Nothing to import.');
 });
 /* The name table: every item name you've settled on (on a finished trip, a receipt, or in the trip editor), once each.
    Typing a new list item finds the closest one and uses it, so "c4 jolly" goes on the list as "Case of C4 Jolly Rancher Energy Drinks". */
-function recordNames(names){names=[...new Set(names.map(n=>String(n||'').trim()).filter(n=>/\p{L}/u.test(n)))];if(!names.length)return;
-  const have=new Map((L.names||[]).map(x=>[sKey(x.name),x]));names.forEach(n=>{const x=have.get(sKey(n));if(x){x.uses++;x.name=n}else have.set(sKey(n),{name:n,uses:1})});
-  L.names=[...have.values()];cacheSave();mut('saveItemNames',names).then(r=>{if(Array.isArray(r)&&r.length)L.names=r;cacheSave()}).catch(()=>{})}
-function seedNames(){ // once per open: any name on a past trip or a receipt rename that isn't in the table yet goes in (so older trips count too)
-  if(seedNames.done||!L.names||!L.trips)return;const have=new Set(L.names.map(x=>sKey(x.name))),miss=[...new Set(L.trips.flatMap(t=>t.items.map(i=>i.t)).concat(Object.values(L.rcn||{})).filter(n=>!have.has(sKey(n))))];seedNames.done=true;if(miss.length)recordNames(miss)}
+function seedNames(){ // once per open: a table from before stores had their own, or a store with trips but no table, gets rebuilt
+  if(seedNames.done||!L.names||!L.trips)return;seedNames.done=true;const have=new Set(L.names.map(x=>x.store));if(L.names.some(x=>!x.store)||L.trips.some(t=>!have.has(storeK(t.name))))syncAll({force:true}).catch(()=>{seedNames.done=false})}
 const ed1=(a,b)=>{if(Math.abs(a.length-b.length)>1||a.length<5)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}; // one typo in a longer word
+function namePool(){const l=curList(),st=l&&storeK(l.name),own=(L.names||[]).filter(x=>x.store===st);if(own.length)return own;
+  const m=new Map();(L.names||[]).forEach(x=>{const k=sKey(x.name),y=m.get(k);if(y)y.uses+=x.uses;else m.set(k,{...x})});return [...m.values()]}
 function nameMatch(typed){
-  const A=pToks(typed);if(!A.length)return{best:'',alts:[]};const exact=(L.names||[]).find(x=>sKey(x.name)===sKey(typed));if(exact)return{best:'',alts:[],exact:exact.name};
-  const sc=[];(L.names||[]).forEach(x=>{const B=pToks(x.name);if(!B.length)return;const eq=(a,b)=>tokEq(a,b)||ed1(a,b),hit=A.filter(a=>B.some(b=>eq(a,b)));
+  const N=namePool(),A=pToks(typed);if(!A.length)return{best:'',alts:[]};const exact=N.find(x=>sKey(x.name)===sKey(typed));if(exact)return{best:'',alts:[],exact:exact.name};
+  const sc=[];N.forEach(x=>{const B=pToks(x.name);if(!B.length)return;const eq=(a,b)=>tokEq(a,b)||ed1(a,b),hit=A.filter(a=>B.some(b=>eq(a,b)));
     if(hit.length<A.length||!hit.some(a=>!PWEAK.has(a)))return; // every word you typed has to be in it, and not just a brand word
     sc.push({n:x.name,s:B.filter(b=>A.some(a=>eq(a,b))).length/B.length+Math.min(x.uses,20)/400})});
   sc.sort((a,b)=>b.s-a.s||a.n.length-b.n.length);if(!sc.length)return{best:'',alts:[]};
@@ -1828,52 +1824,60 @@ $('lbody').addEventListener('input',e=>{if(e.target.id==='lin')lsug()});
 /* ---- Dev tools (only for the person who set Scout up): the item table.
    One row per item, pulling together its settled name (Items), its remembered prices (Prices, per store)
    and the receipt lines that read as it (Names). Fix a name, a price, or a wrong receipt link here. ---- */
-let DV={q:'',open:''};
-function devRows(){
-  const by=new Map(),row=n=>{const k=sKey(n);if(!k)return null;if(!by.has(k))by.set(k,{k,name:n,uses:0,prices:{},lines:[]});return by.get(k)};
-  (L.names||[]).forEach(x=>{const r=row(x.name);if(r){r.name=x.name;r.uses=x.uses}});
-  Object.entries(L.prices||{}).forEach(([key,v])=>{const i=key.lastIndexOf('|'),it=key.slice(0,i),st=key.slice(i+1),r=row(it);if(!r)return;if(!r.uses&&r.name===it)r.name=it.charAt(0).toUpperCase()+it.slice(1);r.prices[st]=v});
-  Object.entries(L.rcn||{}).forEach(([key,n])=>{const r=row(n);if(r)r.lines.push(key)});
+let DV={q:'',open:'',st:''};
+const cap=s=>String(s).replace(/(^|[\s-])\w/g,c=>c.toUpperCase());
+function devStores(){const s=new Set((L.names||[]).map(x=>x.store));Object.keys(L.prices||{}).forEach(k=>s.add(k.slice(k.lastIndexOf('|')+1)));Object.keys(L.rcn||{}).forEach(k=>s.add(k.slice(0,k.indexOf('|'))));
+  s.delete('');s.delete(undefined);return [...s].sort((a,b)=>(b==='costco')-(a==='costco')||a.localeCompare(b))}
+function devRows(){ // the table of the store picked at the top
+  const st=DV.st,by=new Map(),row=n=>{const k=sKey(n);if(!k)return null;if(!by.has(k))by.set(k,{k,name:n,uses:0,price:0,lines:[]});return by.get(k)};
+  (L.names||[]).forEach(x=>{if(x.store!==st)return;const r=row(x.name);if(r){r.name=x.name;r.uses=x.uses}});
+  Object.entries(L.prices||{}).forEach(([key,v])=>{const i=key.lastIndexOf('|'),it=key.slice(0,i);if(key.slice(i+1)!==st)return;const r=row(it);if(!r)return;if(!r.uses&&r.name===it)r.name=it.charAt(0).toUpperCase()+it.slice(1);r.price=v});
+  Object.entries(L.rcn||{}).forEach(([key,n])=>{if(!key.startsWith(st+'|'))return;const r=row(n);if(r)r.lines.push(key)});
   return [...by.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
 function drawDev(){
+  const S=devStores();if(!S.includes(DV.st))DV.st=S[0]||'';
+  $('dvst').innerHTML=S.map(x=>`<button type=button class="chip${x===DV.st?' on':''}" data-dst="${esc(x)}" aria-pressed="${x===DV.st}">${esc(cap(x))}</button>`).join('');
   const all=devRows(),q=sKey(DV.q),rows=q?all.filter(r=>r.k.includes(q)||r.lines.some(l=>l.includes(q))):all;
-  const np=all.reduce((a,r)=>a+Object.keys(r.prices).length,0),nl=all.reduce((a,r)=>a+r.lines.length,0);
-  $('dvsum').textContent=`${all.length} items · ${np} prices · ${nl} receipt lines${q?` · ${rows.length} shown`:''}`;
-  $('dvlist').innerHTML=rows.length?rows.map(r=>{const ps=Object.entries(r.prices);
-    if(DV.open!==r.k)return `<button type=button class=dvr data-dk="${esc(r.k)}"><b>${esc(r.name)}</b><small>${r.uses?`used ${r.uses}× · `:''}${ps.map(([s,v])=>`${esc(s.replace(/(^|[\s-])\w/g,c=>c.toUpperCase()))} ${money(v)}`).join(' · ')||'no price'}${r.lines.length?` · ${r.lines.length} receipt line${r.lines.length>1?'s':''}`:''}</small></button>`;
+  const np=all.filter(r=>r.price).length,nl=all.reduce((a,r)=>a+r.lines.length,0);
+  $('dvsum').textContent=DV.st?`${cap(DV.st)}: ${all.length} item${all.length===1?'':'s'} · ${np} price${np===1?'':'s'} · ${nl} receipt line${nl===1?'':'s'}${q?` · ${rows.length} shown`:''}`:'';
+  $('dvlist').innerHTML=rows.length?rows.map(r=>{
+    if(DV.open!==r.k)return `<button type=button class=dvr data-dk="${esc(r.k)}"><b>${esc(r.name)}</b><small>${r.uses?`on ${r.uses} trip${r.uses>1?'s':''} · `:''}${r.price?money(r.price):'no price'}${r.lines.length?` · ${r.lines.length} receipt line${r.lines.length>1?'s':''}`:''}</small></button>`;
     return `<div class="dvr on" data-dk="${esc(r.k)}"><label class=f>Name<input type=text class=dvn value="${esc(r.name)}" maxlength=200></label>
-      <h4>Prices</h4>${ps.map(([s,v])=>`<div class=dvp data-st="${esc(s)}"><span>${esc(s)}</span><input type=text inputmode=decimal value="${v.toFixed(2)}" aria-label="Price at ${esc(s)}"><button type=button class=ib data-dx=1 aria-label="Remove the ${esc(s)} price">${CROSS}</button></div>`).join('')}
-      <div class="dvp dvnew"><input type=text class=dvs placeholder="Store" aria-label="Store"><input type=text inputmode=decimal class=dvv placeholder="$" aria-label="Price"><span></span></div>
-      ${r.lines.length?`<h4>Receipt lines that read as this</h4>${r.lines.map(l=>{const i=l.indexOf('|');return `<div class=dvp data-ln="${esc(l)}"><span>${esc(l.slice(0,i))} · ${esc(l.slice(i+1).replace(/^n/,'#').replace(/^t/,''))}</span><span></span><button type=button class=ib data-dx=1 aria-label="Unlink this receipt line">${CROSS}</button></div>`}).join('')}`:''}
-      <p class=hint data-dm></p><p class=acts><button type=button class="btn p" data-dsave>Save</button><button type=button class=btn data-dclose>Cancel</button><button type=button class="btn d" data-ddel>Delete item</button></p></div>`}).join('')
-    :`<p class=hint style="padding:12px">${q?'Nothing matches.':'The table is empty. Names and prices land here from finished trips, receipts and prices you type.'}</p>`;
+      <label class=f>Price at ${esc(cap(DV.st))}<input type=text inputmode=decimal class=dvpr value="${r.price?r.price.toFixed(2):''}" placeholder="$"></label>
+      ${r.lines.length?`<h4>Receipt lines that read as this</h4>${r.lines.map(l=>{const i=l.indexOf('|');return `<div class=dvp data-ln="${esc(l)}"><span>${esc(l.slice(i+1).replace(/^n/,'#').replace(/^t/,''))}</span><span></span><button type=button class=ib data-dx=1 aria-label="Unlink this receipt line">${CROSS}</button></div>`}).join('')}`:''}
+      <p class=hint>${r.uses?'A new name also renames it on this store’s past trips.':''}</p><p class=hint data-dm></p><p class=acts><button type=button class="btn p" data-dsave>Save</button><button type=button class=btn data-dclose>Cancel</button><button type=button class="btn d" data-ddel>Delete item</button></p></div>`}).join('')
+    :`<p class=hint style="padding:12px">${q?'Nothing matches.':'The table is empty. Names and prices land here from Past trips, receipts and prices you type.'}</p>`;
 }
 async function devSave(box,del){
-  const r=devRows().find(x=>x.k===box.dataset.dk);if(!r)return;const old=r.name,nu=del?'':box.querySelector('.dvn').value.trim(),items=[],prices={},names={};
-  if(!del&&!nu){box.querySelector('[data-dm]').textContent='Give it a name (or use Delete item).';return}
-  const renamed=!del&&sKey(nu)!==r.k||(!del&&nu!==old);
-  if(del||renamed)items.push({from:old,to:nu});
-  const keep={};box.querySelectorAll('.dvp[data-st]').forEach(p=>{if(p.classList.contains('gone'))return;const v=parseFloat(p.querySelector('input').value.replace(/[$,\s]/g,''));if(v>0)keep[p.dataset.st]=Math.round(v*100)/100});
-  const ns=box.querySelector('.dvs').value.trim(),nv=parseFloat(box.querySelector('.dvv').value.replace(/[$,\s]/g,''));if(!del&&ns&&nv>0)keep[storeK(ns)]=Math.round(nv*100)/100;
-  Object.keys(r.prices).forEach(s=>{const k=pKey(old,s);if(del||renamed||!(s in keep))prices[k]=null});
-  if(!del)Object.entries(keep).forEach(([s,v])=>{prices[pKey(nu,s)]=v});
-  const linked=[...box.querySelectorAll('.dvp[data-ln]')];linked.forEach(p=>{const k=p.dataset.ln;if(del||p.classList.contains('gone'))names[k]=null;else if(renamed)names[k]=nu});
-  box.querySelector('[data-dm]').textContent='Saving…';
-  try{const res=await mut('memEdit',{items,prices,names});L.names=res.names;L.prices=res.prices;L.rcn=res.rcnames;cacheSave();DV.open=del?'':sKey(nu);drawDev();if(sec('lists'))drawLists();toast(del?'Removed from the table':'Saved')}
-  catch(e){const m=box.querySelector('[data-dm]');if(m)m.textContent=e.message||'Could not save'}
+  const st=DV.st,r=devRows().find(x=>x.k===box.dataset.dk);if(!r)return;const old=r.name,nu=del?'':box.querySelector('.dvn').value.trim(),m=box.querySelector('[data-dm]');
+  if(!del&&!nu){m.textContent='Give it a name (or use Delete item).';return}
+  const v=del?0:Math.round(parseFloat(box.querySelector('.dvpr').value.replace(/[$,\s]/g,''))*100)/100,ren=!del&&nu!==old,prices={},names={};
+  if(del||ren||!(v>0))prices[pKey(old,st)]=null;if(v>0&&(ren||v!==r.price))prices[pKey(nu,st)]=v;
+  box.querySelectorAll('.dvp[data-ln]').forEach(p=>{if(del||p.classList.contains('gone'))names[p.dataset.ln]=null});
+  m.textContent='Saving…';
+  try{let res;
+    if(ren)for(const t of (L.trips||[]).filter(t=>storeK(t.name)===st&&t.items.some(i=>sKey(i.t)===r.k))){ // the trips stay the source: rename it there too
+      const n=await lop('editTrip',{id:t.id,items:t.items.map(i=>sKey(i.t)===r.k?{...i,t:nu}:i)});L.trips=L.trips.map(x=>x.id===t.id?n:x)}
+    res=await mut('memEdit',del?{store:st,items:(L.names||[]).filter(x=>x.store===st&&sKey(x.name)!==r.k),prices,names}:{prices,names});
+    if(ren)res=await syncStore(st);L.names=res.names;L.prices=res.prices;L.rcn=res.rcnames;cacheSave();DV.open=del?'':sKey(nu);drawDev();if(sec('lists'))drawLists();toast(del?'Removed from the table':'Saved')}
+  catch(e){const mm=box.querySelector('[data-dm]');if(mm)mm.textContent=e.message||'Could not save'}
 }
-/* Rebuild the table from Past trips: your names on trips win, each receipt line points at the name you last gave it,
-   each item's price is the one from its latest trip, and memory that only repeats old receipt wording is dropped. */
-async function rebuildMem(was=[]){
-  const T=[...(L.trips||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at)));if(!T.length)return null;
-  const names={},use=new Map(),prices={},paid=new Set();
-  T.forEach(t=>{const seen=new Set();t.items.forEach(i=>{if(i.r)names[i.r]=i.t;const k=sKey(i.t);if(!seen.has(k)){seen.add(k);const u=use.get(k)||{name:i.t,uses:0};u.uses++;u.name=i.t;use.set(k,u)}
-    if(i.p){prices[pKey(i.t,t.name)]=i.p;paid.add(storeK(t.name)+'|'+i.p)}})});
-  was.forEach(t=>t.items.forEach(i=>{if(i.p)paid.add(storeK(t.name)+'|'+i.p)})); // prices trips had before a correction count too
-  Object.entries(L.prices||{}).forEach(([k,v])=>{if(!(k in prices)&&paid.has(k.slice(k.lastIndexOf('|')+1)+'|'+v))prices[k]=null}); // an old wording of something a trip already prices
-  const res=await mut('memEdit',{replaceItems:[...use.values()],names,prices});L.names=res.names;L.prices=res.prices;L.rcn=res.rcnames;cacheSave();return res;
-}
+/* Each store has its own table, made from its Past trips, and redone after every change to a trip: the names on its trips (used = how many trips),
+   each receipt line's latest name, each item's price from its latest trip (a price you typed after that trip stays), and old wordings dropped. */
+function syncStore(store,o={}){const st=storeK(store);if(!st)return Promise.resolve();
+  return syncStore.q=(syncStore.q||Promise.resolve()).catch(()=>{}).then(async()=>{
+    const T=(L.trips||[]).filter(t=>storeK(t.name)===st).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+    const names={},use=new Map(),prices={},paid=new Set();
+    T.forEach(t=>{const seen=new Set();t.items.forEach(i=>{if(i.r)names[i.r]=i.t;const k=sKey(i.t);if(k&&!seen.has(k)){seen.add(k);const u=use.get(k)||{name:i.t,uses:0};u.uses++;u.name=i.t;use.set(k,u)}
+      if(i.p&&!i.g){prices[pKey(i.t,st)]=[i.p,t.at];paid.add(i.p)}})}); // a guessed price stays on its trip only
+    Object.keys(names).forEach(k=>{if((L.rcn||{})[k]===names[k])delete names[k]}); // only what changed
+    (o.was||[]).forEach(t=>{if(storeK(t.name)===st)t.items.forEach(i=>{if(i.p)paid.add(i.p)})}); // prices trips had before a correction count too
+    Object.entries(L.prices||{}).forEach(([k,v])=>{if(k.endsWith('|'+st)&&!(k in prices)&&paid.has(v))prices[k]=null}); // an old wording of something a trip already prices
+    const res=await mut('memEdit',{store:st,items:[...use.values()],names,prices,force:!!o.force});L.names=res.names;L.prices=res.prices;L.rcn=res.rcnames;cacheSave();
+    if($('devdlg').open)drawDev();return res})}
+const syncAll=o=>Promise.all([...new Set((L.trips||[]).map(t=>storeK(t.name)).filter(Boolean))].map(st=>syncStore(st,o)));
+const rebuildMem=(was=[])=>syncAll({was,force:true});
 /* shortcut: one-off corrections to the four Costco trips, checked against their receipts (Dec 10 2026); each only applies if the trip still has the old value. Delete once applied. */
 const TRIPFIX=[['cc834157',[['Case of Fairlife Protien Milk',{t:'Case of Fairlife Protein Milk'}],['Chicken Thighs',{q:2,p:25.2},{q:1,p:50.4}]]],
   ['84d55e71',[['Batch 27 Energy Drinks',{q:1},{q:2}],['Fairlife Protien Milk',{t:'Fairlife Protein Milk'}],['Chicken Breasts',{q:2,p:29.05},{q:2,p:58.1}]]],
@@ -1886,11 +1890,12 @@ async function devFixOnce(){
       if(ch){const n=await lop('editTrip',{id,items});L.trips=L.trips.map(x=>x.id===id?n:x)}}
     await rebuildMem(was);try{localStorage.setItem('fw-fix1','1')}catch(e){}if(sec('lists'))drawLists()}catch(e){devFixOnce.ran=false}
 }
-$('devopen').onclick=()=>{$('pdlg').close();DV={q:'',open:''};$('dvq').value='';drawDev();openD($('devdlg'));if(!L.names&&!L.t)loadHousehold().then(drawDev).catch(()=>{})};
+$('devopen').onclick=()=>{$('pdlg').close();DV={q:'',open:'',st:DV.st};$('dvq').value='';drawDev();openD($('devdlg'));if(!L.names&&!L.t)loadHousehold().then(drawDev).catch(()=>{})};
 $('devx').onclick=()=>$('devdlg').close();
 $('dvreb').onclick=async()=>{const b=$('dvreb');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again: rebuild names and prices from Past trips';setTimeout(()=>{delete b.dataset.sure;b.textContent='Rebuild from past trips'},4000);return}
   b.textContent='Rebuilding…';try{if(!L.trips)L.trips=await run('getTrips');await rebuildMem();toast('Table rebuilt from Past trips')}catch(e){toast(e.message||'Could not rebuild')}delete b.dataset.sure;b.textContent='Rebuild from past trips';drawDev()};
 $('dvq').oninput=()=>{DV.q=$('dvq').value;drawDev()};
+$('dvst').onclick=e=>{const b=e.target.closest('[data-dst]');if(b){DV.st=b.dataset.dst;DV.open='';drawDev()}};
 $('dvlist').onclick=e=>{const t=e.target,box=t.closest('.dvr');if(!box)return;
   if(!box.classList.contains('on')){DV.open=box.dataset.dk;drawDev();return}
   if(t.closest('[data-dx]')){t.closest('.dvp').classList.toggle('gone');return}
@@ -1900,9 +1905,9 @@ $('dvlist').onclick=e=>{const t=e.target,box=t.closest('.dvr');if(!box)return;
 async function loadTrips(){try{L.trips=await run('getTrips');cacheSave();seedNames();devFixOnce()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
 async function completeTrip(){
   const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
-  const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));recordNames(got.map(i=>i.text.replace(/\s*[x×]\s*\d{1,2}$/i,'')));
+  const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));const guess=got.filter(i=>!(pKey(i.text,l.name) in (L.prices||{}))).map(i=>i.id);
   L.items=L.items.filter(i=>!(i.list===l.id&&i.done==='Y'));L.sure='';drawLists();cacheSave();
-  try{const t=await lop('complete',{list:l.id,prices});L.trips=[t].concat(L.trips||[]);
+  try{const t=await lop('complete',{list:l.id,prices,guess});L.trips=[t].concat(L.trips||[]);syncStore(l.name).catch(()=>{});
     if(t.gone){L.lists=L.lists.filter(x=>x.id!==l.id);L.items=L.items.filter(i=>i.list!==l.id);L.cur=L.lists[0]?L.lists[0].id:'';if(l.date)reloadF().catch(()=>{})} // nothing left on it: the list is done too
     drawLists();cacheSave();toast(`Trip saved to Past trips${t.total?' · '+money(t.total):''}${t.gone?'':' · the items you didn’t get stay on the list'}`)}
   catch(e){toast(e.message||'Could not complete the trip');L.t=0;loadLists()}
@@ -1919,15 +1924,14 @@ $('tei').addEventListener('input',e=>{const r=e.target.closest('.ter[data-k]');i
 $('tei').onclick=e=>{const b=e.target.closest('[data-tx]');if(!b)return;teRead();TE.items.splice(+b.dataset.tx,1);drawTE()};
 $('teadd').onclick=()=>{teRead();TE.items.push({t:'',q:1,p:0});drawTE();const r=$('tei').querySelectorAll('.tet');r[r.length-1].focus()};
 $('tex').onclick=()=>{TE=null;$('tedlg').close()};
-async function putTrip(a){try{const t=await lop('editTrip',a);L.trips=(L.trips||[]).filter(x=>x.id!==a.id);if(!t.gone){L.trips.push(t);L.trips.sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
+async function putTrip(a){try{const t=await lop('editTrip',a),was=(L.trips||[]).find(x=>x.id===a.id);L.trips=(L.trips||[]).filter(x=>x.id!==a.id);if(!t.gone){L.trips.push(t);L.trips.sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
+  if(was)syncStore(was.name,{was:[was]}).catch(()=>{}); // that store's table follows the trip
   TE=null;$('tedlg').close();drawLists();toast(t.gone?'Trip deleted':'Trip updated')}catch(e){$('temsg').textContent=e.message||'Could not save the trip'}}
 $('tef').onsubmit=e=>{e.preventDefault();teRead();const [y,m,d]=$('ted').value.split('-').map(Number),old=new Date(TE.at);
   if(!y){$('temsg').textContent='Pick the day of the trip.';return}
-  const items=TE.items.filter(i=>i.t),learn=items.filter(i=>i.p&&i.p!==i.o); // typed a new price: remember it for that store
-  items.forEach(i=>{if(!i.p)i.p=priceOf(i.t,TE.name)}); // left blank: keep the guess
-  learn.forEach(i=>{const k=pKey(i.t,TE.name);L.prices=Object.assign({},L.prices,{[k]:i.p});mut('savePrice',k,i.p).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})});
-  learnNames(items);recordNames(items.map(i=>i.t));
-  putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p,r})=>r?{t,q,p,r}:{t,q,p})})};
+  const items=TE.items.filter(i=>i.t);
+  items.forEach(i=>{if(!i.p){i.p=priceOf(i.t,TE.name);i.g=1}else if(i.p!==i.o)delete i.g}); // left blank: keep the guess, but only a price you typed goes in the table
+  putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p,r,g})=>Object.assign({t,q,p},r?{r}:{},g?{g}:{}))})};
 $('tedel').onclick=()=>{if($('tedel').dataset.sure){putTrip({id:TE.id,del:true});return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
 /* ---- Receipts: read a PDF receipt (Costco, Walmart, Co-op e-receipts) right on the phone, no outside service.
    pdf.js pulls the text out, lines are rebuilt from where the words sit, and each line with a price becomes an item.
@@ -1989,8 +1993,6 @@ function parseReceipt(lines){
 }
 /* your names for receipt lines: once you rename "BUBLY PBCM" to "Bubly grapefruit", that line always reads that way at that store */
 function useNames(rec,store){const st=storeK(store);rec.items.forEach(i=>{i.r=st+'|'+i.k;const n=(L.rcn||{})[i.r];if(n){i.name=n;i.mine=true}});return rec}
-function learnNames(items){const add={};items.forEach(i=>{if(i.r&&i.t&&(L.rcn||{})[i.r]!==i.t)add[i.r]=i.t});if(!Object.keys(add).length)return;
-  L.rcn=Object.assign({},L.rcn,add);cacheSave();mut('saveRcNames',add).then(r=>{L.rcn=r;cacheSave()}).catch(()=>{})}
 const storeOf=lines=>{const t=(lines.slice(0,12).join(' ')+' '+(lines.meta||'')+' '+(lines.file||'')).toLowerCase()+(/\bwhse:/i.test(lines.join(' '))?' costco':'');return /costco/.test(t)?'Costco':/walmart/.test(t)?'Walmart':/co-?op/.test(t)?'Co-op':/superstore/.test(t)?'Superstore':/sobeys/.test(t)?'Sobeys':/safeway/.test(t)?'Safeway':/no ?frills/.test(t)?'No Frills':/save-?on/.test(t)?'Save-On-Foods':''};
 function matchScore(trip,rec){ // how much of the trip item's name shows up in the receipt line
   const A=sKey(trip).split(' ').filter(Boolean),B=sKey(tidyName(rec)).split(' ').filter(Boolean);if(!A.length||!B.length)return 0;

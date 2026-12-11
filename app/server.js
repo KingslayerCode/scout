@@ -17,7 +17,7 @@ const HEAD = {
   Trips: ['id', 'list', 'name', 'at', 'by', 'total', 'items', 'src'],
   Prices: ['key', 'price', 'at', 'by'], // remembered prices: 'item|store' -> dollars each
   Names: ['key', 'name', 'at', 'by'],   // your names for receipt lines: 'store|n<item number>' -> name
-  Items: ['key', 'name', 'uses', 'at'],  // every item name you've settled on, once each: new list items are matched to these
+  Items: ['key', 'name', 'uses', 'at', 'store'],  // every item name you've settled on, once per store: new list items are matched to these
   Meals: ['id', 'container', 'name', 'created', 'frozen', 'moved', 'loc', 'addedBy', 'movedAt'],
   Config: ['key', 'value'],
   Events: ['sourceKey', 'owner', 'id', 'title', 'start', 'end', 'allDay', 'location'],
@@ -650,11 +650,12 @@ async function mem_(p, n, c) {
   n.forEach(r => { if (r.key && r.name) rcnames[r.key] = r.name; });
   return { prices, rcnames };
 }
-async function memPut_(tab, map, keepOld) { // upsert/delete rows by key; caller holds the lock
+async function memPut_(tab, map, keepOld, force) { // upsert/delete rows by key; caller holds the lock
   const f = tab === 'Prices' ? 'price' : 'name', rows = await rows_(tab), at = new Date().toISOString(), by = me_(), idx = {};
   rows.forEach((r, i) => idx[r.key] = i);
   Object.entries(map).forEach(([k, v]) => { if (v == null || v === '') { if (k in idx) rows[idx[k]] = null; return; }
-    const row = { key: k, [f]: String(v), at, by }; if (k in idx && rows[idx[k]]) { if (!keepOld) rows[idx[k]] = row; } else { idx[k] = rows.push(row) - 1; } });
+    const [val, when] = Array.isArray(v) ? v : [v, at], row = { key: k, [f]: String(val), at: when, by }, was = k in idx && rows[idx[k]];
+    if (was) { if (!keepOld && (force || !Array.isArray(v) || String(was.at || '') <= when)) rows[idx[k]] = row; } else { idx[k] = rows.push(row) - 1; } });
   await write_(tab, rows.filter(Boolean));
 } // old to-do lists stay in the sheet but are not shown
 function listOp_(op, a) {
@@ -696,7 +697,7 @@ function listOp_(op, a) {
       const x = await byKey_('Lists', a.list); if (!x) throw new Error('That list no longer exists.');
       const I = await rows_('ListItems'), got = I.filter(i => i.list === a.list && i.done === 'Y'); if (!got.length) throw new Error('Nothing is in the cart yet.');
       const pr = a.prices || {}, money = v => { v = Math.round(+v * 100) / 100; return v > 0 && v < 1e5 ? v : 0; };
-      const items = got.map(i => ({ t: i.text, q: +i.qty || 1, p: money(pr[i.id]) }));
+      const gs = new Set(Array.isArray(a.guess) ? a.guess : []), items = got.map(i => Object.assign({ t: i.text, q: +i.qty || 1, p: money(pr[i.id]) }, gs.has(i.id) && money(pr[i.id]) ? { g: 1 } : {})); // g: a guessed price, not one you paid
       const trip = { id: nid(), list: a.list, name: x.o.name, at: now, by: me, total: String(Math.round(items.reduce((s, i) => s + i.p * i.q, 0) * 100) / 100), items: JSON.stringify(items) };
       const rest = I.filter(i => !(i.list === a.list && i.done === 'Y')), gone = !rest.some(i => i.list === a.list);
       await addRows_('Trips', [trip]); await write_('ListItems', rest);
@@ -728,7 +729,7 @@ function listOp_(op, a) {
 }
 
 // trip items: name, how many, price each, and (when it came off a receipt) which receipt line it was, so a rename can be learned
-const tripItems_ = list => (Array.isArray(list) ? list : []).slice(0, 300).map(i => { const p = Math.round(+i.p * 100) / 100, o = { t: clip_(i.t, 200), q: Math.max(1, Math.min(99, Math.round(+i.q) || 1)), p: p > 0 && p < 1e5 ? p : 0 }; if (i.r) o.r = clip_(i.r, 100); return o; }).filter(i => i.t);
+const tripItems_ = list => (Array.isArray(list) ? list : []).slice(0, 300).map(i => { const p = Math.round(+i.p * 100) / 100, o = { t: clip_(i.t, 200), q: Math.max(1, Math.min(99, Math.round(+i.q) || 1)), p: p > 0 && p < 1e5 ? p : 0 }; if (i.r) o.r = clip_(i.r, 100); if (i.g && o.p) o.g = 1; return o; }).filter(i => i.t);
 const qty_ = v => { const n = Math.round(+v); return n > 1 ? String(Math.min(n, 99)) : ''; }; // 1 is stored as blank
 // A shopping trip with a date shows on everyone's calendar as an all-day shared event; the list keeps the event's id.
 async function listOp(op, a) {
@@ -900,30 +901,19 @@ async function saveRcNames(map) { // your own names for receipt lines; a blank n
   const add = {}; Object.entries(map || {}).slice(0, 600).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 100); if (k) add[k] = clip_(v, 200) || null; });
   return locked_(async () => { await memPut_('Names', add); return (await memNow_()).rcnames; });
 }
-const names_ = rows => rows.filter(r => r.name).map(r => ({ name: r.name, uses: +r.uses || 1 }));
+const names_ = rows => rows.filter(r => r.name).map(r => ({ name: r.name, uses: +r.uses || 1, store: r.store || '' }));
 const nameKey_ = n => String(n).toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, ' ').trim();
-async function saveItemNames(list) { // names you've used on trips and receipts; each name once, counting how often it comes up
-  const add = new Map(); (Array.isArray(list) ? list : []).slice(0, 600).forEach(n => { n = clip_(n, 200); const k = nameKey_(n); if (k && /\p{L}/u.test(k)) add.set(k, n); });
-  if (!add.size) return [];
-  return locked_(async () => { const rows = await rows_('Items'), at = new Date().toISOString();
-    add.forEach((n, k) => { const r = rows.find(x => x.key === k); if (r) { r.uses = String((+r.uses || 1) + 1); r.name = n; r.at = at; } else rows.push({ key: k, name: n, uses: '1', at }); });
-    await write_('Items', rows); return names_(rows); });
-}
-async function memEdit(a) { // dev tools: corrections to the item table in one go. items: [{from, to}] renames or merges (to '' removes); names and prices: key -> value, null removes
+async function memEdit(a) { // the item table for one store, kept in step with Past trips: items replaces that store's names; names and prices: key -> value, null removes
   a = a || {};
   return locked_(async () => {
-    if (Array.isArray(a.replaceItems)) { const at = new Date().toISOString(), seen = new Set(); // rebuild: the whole name table at once
-      await write_('Items', a.replaceItems.slice(0, 3000).map(x => ({ key: nameKey_(x.name), name: clip_(x.name, 200), uses: String(Math.max(1, Math.round(+x.uses) || 1)), at })).filter(x => x.key && !seen.has(x.key) && seen.add(x.key))); }
-    if (Array.isArray(a.items) && a.items.length) { let rows = await rows_('Items'); const at = new Date().toISOString();
-      a.items.slice(0, 200).forEach(({ from, to }) => { const fk = nameKey_(from), r = rows.find(x => x.key === fk); to = clip_(to, 200);
-        if (!to) { rows = rows.filter(x => x.key !== fk); return; }
-        const tk = nameKey_(to), t = rows.find(x => x.key === tk && x !== r);
-        if (t) { t.uses = String((+t.uses || 1) + (r ? +r.uses || 1 : 0)); t.name = to; t.at = at; rows = rows.filter(x => x !== r); }
-        else if (r) { r.key = tk; r.name = to; r.at = at; } else rows.push({ key: tk, name: to, uses: '1', at }); });
-      await write_('Items', rows); }
-    const clean = (m, n) => { const o = {}; Object.entries(m || {}).slice(0, 600).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 120); if (k) o[k] = v == null || v === '' ? null : n ? (Math.round(+v * 100) / 100 > 0 ? Math.round(+v * 100) / 100 : null) : clip_(v, 200); }); return o; };
+    if (a.store && Array.isArray(a.items)) { const st = clip_(a.store, 60).toLowerCase(), at = new Date().toISOString(), seen = new Set();
+      const keep = (await rows_('Items')).filter(r => r.store && r.store !== st); // other stores' tables stay as they are (old rows with no store are replaced)
+      a.items.slice(0, 3000).forEach(x => { const k = st + '|' + nameKey_(x.name); if (!nameKey_(x.name) || seen.has(k)) return; seen.add(k); keep.push({ key: k, name: clip_(x.name, 200), uses: String(Math.max(1, Math.round(+x.uses) || 1)), at, store: st }); });
+      await write_('Items', keep); }
+    const clean = (m, n) => { const o = {}; Object.entries(m || {}).slice(0, 1500).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 120); if (!k) return; const w = n && Array.isArray(v) && !isNaN(new Date(v[1])) ? new Date(v[1]).toISOString() : ''; if (w) v = v[0];
+      o[k] = v == null || v === '' ? null : n ? (Math.round(+v * 100) / 100 > 0 ? (w ? [Math.round(+v * 100) / 100, w] : Math.round(+v * 100) / 100) : null) : clip_(v, 200); }); return o; };
     const nm = clean(a.names), pm = clean(a.prices, true);
-    if (Object.keys(nm).length) await memPut_('Names', nm); if (Object.keys(pm).length) await memPut_('Prices', pm);
+    if (Object.keys(nm).length) await memPut_('Names', nm); if (Object.keys(pm).length) await memPut_('Prices', pm, false, a.force);
     const [p, n, it] = (await manyR_(['Prices', 'Names', 'Items'])).map(x => x.map(y => y.o)); return Object.assign({ names: names_(it) }, await mem_(p, n, []));
   });
 }
@@ -937,7 +927,7 @@ async function savePlaces(list) {
 // ---------- the list of everything the page may ask for ----------
 const API = { getSources, saveSources, getFamily, getHousehold, savePrefs, saveProfile, googleProfile, syncMe, getRecipes, saveRecipe, deleteRecipe,
   saveEvent, deleteEvent, setSharedColor, saveSharedEvent, deleteSharedEvent, syncShared, searchPlaces, setWeatherPlace, getForecast, getInvite, inviteMember,
-  getLists, getTrips, saveNews, listOp, savePrice, savePrices, saveRcNames, saveItemNames, memEdit, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
+  getLists, getTrips, saveNews, listOp, savePrice, savePrices, saveRcNames, memEdit, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
 window.AUTH = AUTH;
 window.SRV = { call(fn, args) {
   const f = API[fn];
