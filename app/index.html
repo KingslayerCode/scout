@@ -127,7 +127,7 @@ dialog h3{font-size:13px;margin:16px 0 4px;color:var(--mut);font-weight:600}
 .pgrp .plr{background:var(--card)}.pgrp .f:first-child{margin-top:0}
 dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:pointer}
 #toast{inset:auto;margin:0;border:0;overflow:visible;position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;z-index:99;box-shadow:var(--sh);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.act.on{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:6px 8px 6px 18px}#toast .tu{border:0;background:none;color:var(--bg);text-decoration:underline;font:inherit;font-weight:700;min-height:36px;padding:0 10px;border-radius:14px;cursor:pointer}
 
 /* calendar */
 .dows,.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -228,6 +228,8 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 #ladd{display:flex;gap:8px;margin:16px 0 8px}#ladd input{margin:0;flex:1;min-height:52px;border-radius:16px;font-size:17px}#ladd .btn{min-height:52px;border-radius:16px;padding:0 22px;background:var(--lc);border-color:var(--lc);color:#fff;font-weight:700}
 .lsg{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.lsg::-webkit-scrollbar{display:none}.lsg span{flex:none;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)}.lsg .chip{min-height:36px;font-size:14px}
 .lsec{margin-top:8px}.lsec h3{display:flex;align-items:center;gap:8px;margin:16px 2px 6px;font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:var(--mut);font-weight:700}
+.lsort{margin-left:auto;border:1px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:11px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;min-height:30px;padding:0 10px;border-radius:15px;cursor:pointer}.lsort[aria-pressed=true]{color:var(--ink);border-color:var(--acc)}
+.lai{margin:12px 4px 4px;font-size:13px;font-weight:600;color:var(--mut)}
 .lsec h3 b{font-weight:700;background:var(--soft);border-radius:9px;padding:0 7px;font-size:11px;line-height:18px}
 .lfold{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:8px 2px;margin:-8px 0;cursor:pointer}.lfold svg{width:16px;height:16px;transition:transform .2s}.lsec.fold .lfold svg{transform:rotate(-90deg)}
 .lk{margin-left:auto;border:0;background:color-mix(in srgb,var(--lc) 14%,transparent);color:var(--lc);font-weight:700;font-size:14px;cursor:pointer;text-transform:none;letter-spacing:0;min-height:40px;padding:0 16px;border-radius:20px}
@@ -240,7 +242,7 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .li .ib{border:0;background:none;width:44px;height:44px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0;flex:none;opacity:.55}
 .li .ib svg,.xb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .li .ib:hover,.li .ib:focus-visible{background:var(--soft);opacity:1;color:var(--bad)}
-@media(hover:hover){.li .ib{opacity:0}.li:hover .ib,.li:focus-within .ib{opacity:.85}}
+@media(hover:hover){.li .ib{opacity:.55}.li:hover .ib,.li:focus-within .ib{opacity:.9}}
 .lqx{font-weight:700;color:var(--lc)}
 .lqs{flex:none;display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;height:36px}.lqs b{min-width:18px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
 .lqb{width:34px;height:34px;border:0;background:none;color:var(--ink);font-size:20px;line-height:1;cursor:pointer;border-radius:50%;display:grid;place-items:center;padding:0}
@@ -248,11 +250,13 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .li .tx{display:flex;flex-direction:column;gap:2px;padding:12px 0}.ln2{display:block}.lp{display:block;color:var(--mut);opacity:.8;font-size:13px;font-variant-numeric:tabular-nums;text-decoration:none}.li.done .lp{opacity:.5}
 .lrow{display:flex;align-items:center;gap:12px}.lsub{font-size:14px}.lrow .ltrip{flex:0 1 auto;min-width:0}.lrow .ltot{margin-left:auto}
 .ltot{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;margin-right:2px}.ltot small{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;opacity:.7}.ltot b{font-size:22px;font-variant-numeric:tabular-nums}
+.ltot small.ltun{text-transform:none;letter-spacing:0;font-weight:500;margin-top:2px}
 .li{transition:opacity .22s ease,transform .22s ease}.li.going{opacity:0;transform:translateX(30px) scale(.97)}.li.back{opacity:0;transform:translateX(-24px)}
 .lp{cursor:pointer}.lp.set{color:var(--ink)}
 .li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.li.held{transform:scale(.97);background:color-mix(in srgb,var(--acc) 18%,var(--soft))}
 .ldone{width:100%;margin-top:16px;min-height:52px;font-size:16px;gap:8px}.ldone svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .mvl{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}.mvb{justify-content:flex-start;gap:10px;min-height:50px;font-size:16px}.mvb .ldot{background:var(--lc)}
+.mvlh{margin:18px 0 0;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut)}
 .nwl{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-direction:column;gap:14px}.nwl li{display:flex;gap:12px;align-items:flex-start}
 .nwi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;font-weight:800;background:color-mix(in srgb,var(--acc) 22%,var(--soft));color:var(--acc)}
 .nwl b{font-size:16px}.nwl p{margin:2px 0 0;color:var(--mut);font-size:14.5px;line-height:1.4}
@@ -270,10 +274,20 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .trw{display:flex;align-items:center}.trw .trh{flex:1;min-width:0;padding-right:6px}
 .trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s;flex:none}.trp.open .trh svg{transform:rotate(180deg)}
 .tre{flex:none;width:44px;height:44px;margin-right:10px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}.tre svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spc{margin-bottom:14px}.sph{width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.sph>span:first-child{display:flex;flex-direction:column;line-height:1.15}.sph small{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut)}.sph b{font-size:24px;font-variant-numeric:tabular-nums}
+.spl{margin-left:auto;color:var(--mut);font-size:13.5px}.sph svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s}.spc.open .sph svg{transform:rotate(180deg)}
+.spb{padding:0 18px 16px}.spb h4{margin:16px 0 6px;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut)}
+.spm{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:130px;align-items:end}.spx{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--mut)}
+.spx i{width:100%;max-width:38px;border-radius:6px 6px 2px 2px;background:color-mix(in srgb,var(--acc) 45%,transparent)}.spx.now i{background:var(--acc)}.spx.now{color:var(--ink);font-weight:600}.spv{font-size:11px;font-variant-numeric:tabular-nums}
+.spr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:5px 0;font-size:14.5px}.spr small{color:var(--mut)}.spr b{font-variant-numeric:tabular-nums;font-weight:600}
+.spr i{grid-column:1/-1;grid-row:2;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--w),var(--soft) var(--w))}.spr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tri{list-style:none;margin:0;padding:0 18px 14px}.tri li{display:grid;grid-template-columns:1fr 34px 64px 70px;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}.tri li span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.tri .trih{font-size:12px;font-weight:600;color:var(--mut);border-top:0;padding-bottom:2px}.tri i{color:var(--mut);font-style:normal}
 .dvtop{display:flex;align-items:center;justify-content:space-between;gap:10px}.dvtop h2{margin:0}#dvq{margin:10px 0 2px;width:100%}
 .dvlist{display:flex;flex-direction:column;gap:6px;margin-top:6px}.dvr{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:14px;padding:10px 14px;cursor:pointer}
 .dvr b{font-size:15.5px}.dvr small{color:var(--mut);font-size:12.5px}.dvr.on{cursor:default;background:var(--card);gap:6px;padding:12px 14px}.dvr h4{margin:10px 0 2px;font-size:13px;color:var(--mut)}
+.dvsp{width:100%;height:44px;margin:2px 0 4px}.dvsp polyline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round}.dvsp circle{fill:var(--acc)}
+.dvhr{display:grid;grid-template-columns:1fr auto 84px;gap:8px;font-size:14px;padding:3px 0}.dvhr b{font-weight:600;font-variant-numeric:tabular-nums}.dvhr small{text-align:right;color:var(--mut)}.dvhr .up{color:var(--bad)}.dvhr .dn{color:var(--good,#3fb67a)}
 .dvp{display:grid;grid-template-columns:1fr 92px 40px;gap:8px;align-items:center}.dvp input{margin:0;min-width:0}.dvp>span:first-child{font-weight:600;text-transform:capitalize}.dvp.gone{opacity:.4;text-decoration:line-through}.dvnew{grid-template-columns:1fr 92px 40px}
 .dvp .ib{border:0;background:none;width:40px;height:40px;border-radius:50%;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}.dvp .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .lsug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:0;margin:-2px 2px 8px;font-size:13.5px;color:var(--mut)}.lsug:empty{display:none}.lsn{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:13.5px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -598,7 +612,7 @@ html.noadd .fab{display:none}
 .sky-storm{background:linear-gradient(180deg,#1d2230,#2f3646 70%,#394152)}
 .sky-snow{background:linear-gradient(180deg,#5f7389,#7d8fa3 70%,#909fb1)}
 .sky-fog{background:linear-gradient(180deg,#6f7984,#8a939d 70%,#979fa8)}
-.wxs.add,.wxs.off{color:var(--mut);background:none;border-style:dashed;font-size:13px}
+.wxs.add,.wxs.off{color:var(--mut);background:none;border-style:dashed;font-size:13px}.wxs.sm{width:auto;min-height:32px;padding:2px 12px;border:0;font-size:12.5px;margin:0 0 4px}
 .wxp{position:relative;color:#fff;padding:0;overflow:hidden auto;isolation:isolate;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.14)}
 .wxp>#wxfx{position:absolute;left:0;top:0;width:100%;height:230px;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
 .wxp>*:not(#wxfx){position:relative;z-index:1}
@@ -766,7 +780,7 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
   <p class="acts"><button class="btn p" type="submit">Save</button><button class="btn" type="button" id="tex">Cancel</button><button class="btn d" type="button" id="tedel">Delete trip</button></p></form></dialog>
 <dialog id="rcdlg" aria-labelledby="rch"><h2 id="rch">From the receipt</h2><div id="rcb" class="rcb"></div>
   <p class="acts"><button class="btn p" type="button" id="rcok">Apply</button><button class="btn" type="button" id="rcx">Cancel</button></p></dialog>
-<dialog id="mvdlg"><h2 id="mvh"></h2><div id="mvl" class="mvl"></div><p class="acts"><button class="btn" type="button" id="mvx">Cancel</button></p></dialog>
+<dialog id="mvdlg"><form id="mvf"><h2 id="mvh">Edit item</h2><label class="f">Name<input type="text" id="mvt" maxlength="200" autocomplete="off"></label><p class="acts"><button class="btn p" type="submit">Save</button><button class="btn" type="button" id="mvx">Cancel</button></p></form><h3 id="mvlh" class="mvlh">Move to</h3><div id="mvl" class="mvl"></div></dialog>
 <dialog id="prdlg"><form id="prf"><h2 id="prh"></h2><p class="hint" id="prs" style="margin:2px 0 10px"></p>
   <label class="f">Price<span class="dt"><input type="text" id="prv" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Price each"></span></label>
   <p class="hint" id="prm"></p>
@@ -937,10 +951,15 @@ document.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.close
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(isTxt(a)&&a.closest('dialog[open]')))setTyping(false)},160));
 document.addEventListener('close',()=>setTyping(false),true);
 const openD=d=>{if(d.open)return;d.showModal();if(PHN()){const a=document.activeElement;if(a&&a!==document.body&&d.contains(a))a.blur()}};
-let tt;const toast=m=>{const t=$('toast');t.textContent=m;
+let tt;const toast=(m,undo)=>{const t=$('toast');t.textContent=m;t.classList.toggle('act',!!undo);
+  if(undo){const b=document.createElement('button');b.type='button';b.className='tu';b.textContent='Undo';b.onclick=()=>{clearTimeout(tt);t.classList.remove('on');undo()};t.append(b)}
   try{if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()} // a popover sits above any open window
     else{const d=[...document.querySelectorAll('dialog[open]')].pop();(d||document.body).appendChild(t)}}catch(e){}
-  t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
+  t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?5000:2800)};
+/* a delete waits out its Undo before it reaches the sheet; refreshes meanwhile leave the item out */
+const GONE=new Map();
+function undoable(id,msg,undo,commit){GONE.set(id,commit);toast(msg,()=>{GONE.delete(id);undo()});setTimeout(()=>{const c=GONE.get(id);if(c){GONE.delete(id);c()}},5200)}
+const flushGone=()=>{GONE.forEach(c=>c());GONE.clear()};addEventListener('pagehide',flushGone);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushGone()});
 document.addEventListener('click',e=>{const d=e.target;if(d.tagName==='DIALOG'){if(performance.now()-dockT<500)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
 const SHOW_ADD_BUTTON='SCOUT_SHOWADD' in window?window.SCOUT_SHOWADD:false; // the round + on the calendar: set to true to bring it back
 if(!SHOW_ADD_BUTTON)document.documentElement.classList.add('noadd');
@@ -1054,7 +1073,7 @@ function drawWx(){
   const pl=WX.place||F.weather;
   if(!pl){el.innerHTML=`<button class="wxs add" id=wxset type=button>＋ Add today’s weather to the calendar</button>`;return}
   const d=WX.days[0];
-  if(!d){el.innerHTML=`<button class="wxs off" id=wxretry type=button>${esc(WX.err?WX.err+' Tap to retry.':'Loading the forecast…')}</button>`;return}
+  if(!d){el.innerHTML=`<button class="wxs off sm" id=wxretry type=button title="${esc(WX.err||'')}">${WX.err?'Weather unavailable · <u>Retry</u>':'Loading the weather…'}</button>`;return}
   const c=WX.cur,code=c?c.code:d.code,w=wmo(code),k=sky(code); // right now on the strip; highs and lows are in the popup
   el.innerHTML=`<button class="wxs sky-${k}" id=wxopen type=button><canvas class=fx data-fx="${k}" aria-hidden=true></canvas>${/^(cloud|pday)$/.test(k)?`<span class=wi>${w[1]}</span>`:''}<span class=wt>${esc(w[2])} in ${esc(pl.name.split(',')[0])} <i>· ${c?'now':'today'}</i></span><span class=wm>${c?deg(c.temp):deg(d.hi)+' / '+deg(d.lo)}${d.pop!=null?' · '+d.pop+'%':''}</span></button>`;
   fxKick();
@@ -1421,7 +1440,9 @@ async function updCheck(){
   }catch(e){}
   updCheck.busy=false;
 }
-setTimeout(updCheck,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});
+setTimeout(updCheck,1500);if('serviceWorker' in navigator&&isSecureContext){navigator.serviceWorker.register('sw.js').catch(()=>{}); // opens from the phone's copy, even offline
+  navigator.serviceWorker.addEventListener('controllerchange',()=>[location.pathname,(document.querySelector('script[src*="server.js"]')||{}).src,'dog.png','fonts/caveat-700.woff2'].filter(Boolean).forEach(u=>fetch(u).catch(()=>{})))} // first visit: put this page's own files in the copy
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});
 /* Pull down from the top of the calendar to read Google Calendar now. It takes a long, deliberate pull: past PULL_GO, then let go. */
 const PULL_GO=150;
 (()=>{const cal=$('sec-cal'),ind=$('pull');let y0=null,x0=0,d=0;
@@ -1730,14 +1751,14 @@ const byC=(a,b)=>String(a.created).localeCompare(String(b.created));
 const curList=()=>L.lists.find(l=>l.id===L.cur);
 const STORES=['Costco','Walmart','Co-op'],SCOL={costco:'#e5484d',walmart:'#3e63dd','co-op':'#30a46c'},OCOL=['#f76b15','#8e4ec6','#12a594','#d6409f'];
 const lcol=l=>SCOL[String(l.name).trim().toLowerCase()]||OCOL[hsh(String(l.name).toLowerCase())%OCOL.length];
-const setLists=r=>{if(r.prices)L.prices=r.prices;if(r.rcnames)L.rcn=r.rcnames;if(r.names){L.names=r.names;setTimeout(seedNames,0)}const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list));L.loaded=true;L.t=Date.now();if(!curList()&&L.cur!=='__past')L.cur=L.lists[0]?L.lists[0].id:''};
+const setLists=r=>{if(r.prices)L.prices=r.prices;if(r.rcnames)L.rcn=r.rcnames;if(r.names){L.names=r.names;setTimeout(seedNames,0)}const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list)&&!GONE.has(i.id));L.loaded=true;L.t=Date.now();if(!curList()&&L.cur!=='__past')L.cur=L.lists[0]?L.lists[0].id:''};
 function tripDays(l){return l.date?Math.round((pd8(l.date)-today0())/864e5):null}
 const tripRank=l=>{const n=tripDays(l);return n==null?1:n<0?2:0};
 const tripOrder=(a,b)=>tripRank(a)-tripRank(b)||(tripRank(a)===0?String(a.date).localeCompare(b.date):tripRank(a)===2?String(b.date).localeCompare(a.date):0)||byC(a,b);
 function tripWhen(l){const n=tripDays(l);if(n==null)return null;const d=pd8(l.date);
   const rel=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
   return{n,short:rel,long:d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(n>1?` · in ${n} days`:n<0?'':n===0?' · today':' · tomorrow')}}
-async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t;L.tt=Date.now();L.tload=0;cacheSave();seedNames();devFixOnce();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
+async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t.filter(x=>!GONE.has(x.id));L.tt=Date.now();L.tload=0;cacheSave();seedNames();devFixOnce();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
   if(L.loaded){drawLists();if(Date.now()-L.t<2e4)return}
   try{const r=await run('getLists');if(pend)return;setLists(r);drawLists();cacheSave()}
   catch(e){if(!L.loaded)$('lbody').innerHTML=`<p class=empty>Could not load lists: ${esc(e.message||e)}</p>`}
@@ -1774,9 +1795,22 @@ function drawTrips(){
   const head=`<div class=trtop><h2>Past trips</h2><div class=grp><label class="btn p" id=rcimpb>Import receipts<input type=file id=rcimp accept="application/pdf,.pdf" multiple hidden></label><button class="btn" type=button data-back>Lists</button></div></div><p class=hint id=rcimpm style="margin:-4px 4px 10px"></p>`;
   if(!T.length){$('lbody').innerHTML=head+`<div class="card lcard lempty"><div class=lbig>${CART}</div><h2>No past trips yet</h2><p class=hint>When you finish shopping, tap “Complete trip” under the cart. The trip is saved here, behind the receipt button up top.</p></div>`;return}
   const day=t=>new Date(t.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:new Date(t.at).getFullYear()!==new Date().getFullYear()?'numeric':undefined});
-  $('lbody').innerHTML=head+`<div class="card lcard ltrips">`+T.map(t=>{const open=L.openTrip===t.id,n=t.items.reduce((a,i)=>a+(+i.q||1),0);
+  $('lbody').innerHTML=head+spendCard(T)+`<div class="card lcard ltrips">`+T.map(t=>{const open=L.openTrip===t.id,n=t.items.reduce((a,i)=>a+(+i.q||1),0);
     return `<div class="trp${open?' open':''}"><div class=trw><button class=trh data-trip="${esc(t.id)}" aria-expanded="${open}"><span class=trd><b>${esc(t.name)}</b><small>${esc(day(t))} · ${n} item${n===1?'':'s'} · ${esc((prof(t.by)||{}).name||t.by)}</small></span><span class=trt>${t.total?money(t.total):''}</span>${CHEV}</button><button class=tre data-tedit="${esc(t.id)}" aria-label="Edit the ${esc(t.name)} trip">${PEN}</button></div>`
       +(open?`<ul class=tri><li class=trih><span>Item</span><span>Qty</span><span>Each</span><span>Total</span></li>${t.items.map(i=>`<li><span>${esc(i.t)}</span><span>${i.q||1}</span><span>${i.p?money(i.p):'—'}</span><span>${i.p?money(i.p*(i.q||1)):''}</span></li>`).join('')}</ul>`:'')+`</div>`}).join('')+`</div>`;
+}
+/* Spending: the last six months by month, by store, and the items that cost the most (from Past trips; a trip's total includes guessed prices) */
+function spendCard(T){
+  const tot=t=>+t.total||t.items.reduce((a,i)=>a+(+i.p||0)*(+i.q||1),0),now=new Date(),mk=d=>d.getFullYear()*12+d.getMonth(),cur=mk(now);
+  const W=T.filter(t=>cur-mk(new Date(t.at))<6);if(!W.length)return '';
+  const mo=[...Array(6)].map((_,k)=>{const m=cur-5+k,d=new Date(Math.floor(m/12),m%12,1);return {l:d.toLocaleDateString(undefined,{month:'short'}),v:W.filter(t=>mk(new Date(t.at))===m).reduce((a,t)=>a+tot(t),0)}}),top=Math.max(...mo.map(x=>x.v))||1;
+  const st=new Map(),it=new Map();W.forEach(t=>{const k=storeK(t.name)||t.name;st.set(k,(st.get(k)||0)+tot(t));t.items.forEach(i=>{if(!i.p)return;const k=sKey(i.t),x=it.get(k)||{n:i.t,v:0,c:0};x.n=i.t;x.v+=i.p*(+i.q||1);x.c++;it.set(k,x)})});
+  const stores=[...st].sort((a,b)=>b[1]-a[1]),items=[...it.values()].sort((a,b)=>b.v-a.v).slice(0,5),all=stores.reduce((a,x)=>a+x[1],0);
+  let open=true;try{open=localStorage.getItem('fw-spend')!=='0'}catch(e){}
+  return `<div class="card lcard spc${open?' open':''}"><button class=sph type=button data-spend aria-expanded="${open}"><span><small>Spent this month</small><b>${money(mo[5].v)}</b></span><span class=spl>Last month ${money(mo[4].v)}</span>${CHEV}</button>`
+    +(open?`<div class=spb><div class=spm role=img aria-label="${esc(mo.map(x=>x.l+' '+money(x.v)).join(', '))}">${mo.map((x,k)=>`<div class="spx${k===5?' now':''}"><span class=spv>${x.v?'$'+Math.round(x.v):''}</span><i style="height:${Math.max(2,Math.round(x.v/top*100))}%"></i><span>${esc(x.l)}</span></div>`).join('')}</div>
+      <h4>By store · last 6 months</h4>${stores.map(([k,v])=>`<div class=spr><span>${esc(cap(k))}</span><i style="--w:${Math.round(v/all*100)}%"></i><b>${money(v)}</b></div>`).join('')}
+      ${items.length?`<h4>Most spent on</h4>${items.map(x=>`<div class=spr><span>${esc(x.n)}<small> · ${x.c}×</small></span><b>${money(x.v)}</b></div>`).join('')}`:''}</div>`:'')+`</div>`;
 }
 /* Import receipts: each PDF becomes a past trip. If there's already a trip at that store that day (made with Complete trip),
    the receipt fills that one in instead, and the names you gave its items are learned for those receipt lines. */
@@ -1845,9 +1879,15 @@ function drawDev(){
     if(DV.open!==r.k)return `<button type=button class=dvr data-dk="${esc(r.k)}"><b>${esc(r.name)}</b><small>${r.uses?`on ${r.uses} trip${r.uses>1?'s':''} · `:''}${r.price?money(r.price):'no price'}${r.lines.length?` · ${r.lines.length} receipt line${r.lines.length>1?'s':''}`:''}</small></button>`;
     return `<div class="dvr on" data-dk="${esc(r.k)}"><label class=f>Name<input type=text class=dvn value="${esc(r.name)}" maxlength=200></label>
       <label class=f>Price at ${esc(cap(DV.st))}<input type=text inputmode=decimal class=dvpr value="${r.price?r.price.toFixed(2):''}" placeholder="$"></label>
-      ${r.lines.length?`<h4>Receipt lines that read as this</h4>${r.lines.map(l=>{const i=l.indexOf('|');return `<div class=dvp data-ln="${esc(l)}"><span>${esc(l.slice(i+1).replace(/^n/,'#').replace(/^t/,''))}</span><span></span><button type=button class=ib data-dx=1 aria-label="Unlink this receipt line">${CROSS}</button></div>`}).join('')}`:''}
+      ${devHist(r)}${r.lines.length?`<h4>Receipt lines that read as this</h4>${r.lines.map(l=>{const i=l.indexOf('|');return `<div class=dvp data-ln="${esc(l)}"><span>${esc(l.slice(i+1).replace(/^n/,'#').replace(/^t/,''))}</span><span></span><button type=button class=ib data-dx=1 aria-label="Unlink this receipt line">${CROSS}</button></div>`}).join('')}`:''}
       <p class=hint>${r.uses?'A new name also renames it on this store’s past trips.':''}</p><p class=hint data-dm></p><p class=acts><button type=button class="btn p" data-dsave>Save</button><button type=button class=btn data-dclose>Cancel</button><button type=button class="btn d" data-ddel>Delete item</button></p></div>`}).join('')
     :`<p class=hint style="padding:12px">${q?'Nothing matches.':'The table is empty. Names and prices land here from Past trips, receipts and prices you type.'}</p>`;
+}
+function devHist(r){ // what it cost on each trip at this store, oldest first; guesses left out
+  const H=(L.trips||[]).filter(t=>storeK(t.name)===DV.st).sort((a,b)=>String(a.at).localeCompare(String(b.at))).flatMap(t=>t.items.filter(i=>i.p&&!i.g&&sKey(i.t)===r.k).map(i=>({at:t.at,p:+i.p})));
+  if(!H.length)return '';const lo=Math.min(...H.map(h=>h.p)),hi=Math.max(...H.map(h=>h.p)),w=280,h=44,x=k=>H.length<2?w/2:6+k*(w-12)/(H.length-1),y=p=>hi===lo?h/2:h-6-(p-lo)/(hi-lo)*(h-12);
+  return `<h4>Price history</h4>${H.length>1?`<svg class=dvsp viewBox="0 0 ${w} ${h}" role=img aria-label="From ${money(H[0].p)} to ${money(H[H.length-1].p)}"><polyline points="${H.map((v,k)=>x(k).toFixed(1)+','+y(v.p).toFixed(1)).join(' ')}"/>${H.map((v,k)=>`<circle cx="${x(k).toFixed(1)}" cy="${y(v.p).toFixed(1)}" r="3"/>`).join('')}</svg>`:''}`
+    +H.slice(-6).reverse().map((v,k,a)=>{const pr=a[k+1],d=pr?v.p-pr.p:0;return `<div class=dvhr><span>${esc(new Date(v.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</span><b>${money(v.p)}</b><small class="${d>0?'up':d<0?'dn':''}">${d?(d>0?'▲ ':'▼ ')+money(Math.abs(d)):''}</small></div>`}).join('');
 }
 async function devSave(box,del){
   const st=DV.st,r=devRows().find(x=>x.k===box.dataset.dk);if(!r)return;const old=r.name,nu=del?'':box.querySelector('.dvn').value.trim(),m=box.querySelector('[data-dm]');
@@ -1902,7 +1942,7 @@ $('dvlist').onclick=e=>{const t=e.target,box=t.closest('.dvr');if(!box)return;
   if(t.closest('[data-dclose]')){DV.open='';drawDev();return}
   if(t.closest('[data-dsave]')){devSave(box,false);return}
   const d=t.closest('[data-ddel]');if(d){if(d.dataset.sure){devSave(box,true);return}d.dataset.sure='1';d.textContent='Tap again to delete';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Delete item'}},4000)}};
-async function loadTrips(){try{L.trips=await run('getTrips');cacheSave();seedNames();devFixOnce()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
+async function loadTrips(){try{L.trips=(await run('getTrips')).filter(x=>!GONE.has(x.id));cacheSave();seedNames();devFixOnce()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
 async function completeTrip(){
   const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
   const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));const guess=got.filter(i=>!(pKey(i.text,l.name) in (L.prices||{}))).map(i=>i.id);
@@ -1916,11 +1956,11 @@ async function completeTrip(){
 let TE=null;
 function openTrip(t){TE={id:t.id,at:t.at,name:t.name,items:t.items.map(i=>({...i,o:i.p}))};const d=new Date(t.at);
   $('teh').textContent=`Edit ${t.name} trip`;$('ted').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;drawTE();$('temsg').textContent='';openD($('tedlg'))}
-function drawTE(){$('tei').innerHTML=(TE.items.length?`<div class="ter teh" aria-hidden="true"><span>Item</span><span>Qty</span><span>Each</span><span></span></div>`:'')+TE.items.map((i,k)=>`<div class=ter data-k="${k}"><input type=text class=tet value="${esc(i.t)}" aria-label="Item" maxlength=200><input type=number class=teq value="${i.q||1}" min=1 max=99 inputmode=numeric aria-label="How many"><input type=text class=tep value="${i.p?i.p.toFixed(2):''}" inputmode=decimal placeholder="${i.t?priceOf(i.t,TE.name).toFixed(2):'$'}" aria-label="Price each"><button type=button class=ib data-tx="${k}" aria-label="Remove ${esc(i.t)}">${CROSS}</button></div>`).join('')
+function drawTE(){$('tei').innerHTML=(TE.items.length?`<div class="ter teh" aria-hidden="true"><span>Item</span><span>Qty</span><span>Each</span><span></span></div>`:'')+TE.items.map((i,k)=>`<div class=ter data-k="${k}"><input type=text class=tet value="${esc(i.t)}" aria-label="Item" maxlength=200><input type=number class=teq value="${i.q||1}" min=1 max=99 inputmode=numeric aria-label="How many"><input type=text class=tep value="${i.p?i.p.toFixed(2):''}" inputmode=decimal placeholder="${i.t&&priceOf(i.t,TE.name)?priceOf(i.t,TE.name).toFixed(2):'$'}" aria-label="Price each"><button type=button class=ib data-tx="${k}" aria-label="Remove ${esc(i.t)}">${CROSS}</button></div>`).join('')
   +(TE.items.length?'':`<p class=hint style="margin:6px 2px 0">No items yet.</p>`)}
 const teRead=()=>{$('tei').querySelectorAll('.ter[data-k]').forEach(r=>{const i=TE.items[+r.dataset.k];i.t=r.querySelector('.tet').value.trim();i.q=Math.max(1,Math.round(+r.querySelector('.teq').value)||1);const p=parseFloat(String(r.querySelector('.tep').value).replace(/[$,\s]/g,''));i.p=p>0?Math.round(p*100)/100:0})};
 /* an item with no price shows Scout's guess, greyed out; it follows the name as you type */
-$('tei').addEventListener('input',e=>{const r=e.target.closest('.ter[data-k]');if(!r||!e.target.classList.contains('tet'))return;const t=e.target.value.trim();r.querySelector('.tep').placeholder=t?priceOf(t,TE.name).toFixed(2):'$'});
+$('tei').addEventListener('input',e=>{const r=e.target.closest('.ter[data-k]');if(!r||!e.target.classList.contains('tet'))return;const t=e.target.value.trim();r.querySelector('.tep').placeholder=t&&priceOf(t,TE.name)?priceOf(t,TE.name).toFixed(2):'$'});
 $('tei').onclick=e=>{const b=e.target.closest('[data-tx]');if(!b)return;teRead();TE.items.splice(+b.dataset.tx,1);drawTE()};
 $('teadd').onclick=()=>{teRead();TE.items.push({t:'',q:1,p:0});drawTE();const r=$('tei').querySelectorAll('.tet');r[r.length-1].focus()};
 $('tex').onclick=()=>{TE=null;$('tedlg').close()};
@@ -1930,9 +1970,10 @@ async function putTrip(a){try{const t=await lop('editTrip',a),was=(L.trips||[]).
 $('tef').onsubmit=e=>{e.preventDefault();teRead();const [y,m,d]=$('ted').value.split('-').map(Number),old=new Date(TE.at);
   if(!y){$('temsg').textContent='Pick the day of the trip.';return}
   const items=TE.items.filter(i=>i.t);
-  items.forEach(i=>{if(!i.p){i.p=priceOf(i.t,TE.name);i.g=1}else if(i.p!==i.o)delete i.g}); // left blank: keep the guess, but only a price you typed goes in the table
+  items.forEach(i=>{if(!i.p){i.p=priceOf(i.t,TE.name);if(i.p)i.g=1}else if(i.p!==i.o)delete i.g}); // left blank: keep the guess, but only a price you typed goes in the table
   putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p,r,g})=>Object.assign({t,q,p},r?{r}:{},g?{g}:{}))})};
-$('tedel').onclick=()=>{if($('tedel').dataset.sure){putTrip({id:TE.id,del:true});return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
+$('tedel').onclick=()=>{if($('tedel').dataset.sure){const t=(L.trips||[]).find(x=>x.id===TE.id);TE=null;$('tedlg').close();if(!t)return;L.trips=L.trips.filter(x=>x!==t);drawLists();
+    undoable(t.id,'Trip deleted',()=>{L.trips.push(t);L.trips.sort((p,q)=>String(q.at).localeCompare(String(p.at)));drawLists()},()=>lop('editTrip',{id:t.id,del:true}).then(()=>{cacheSave();syncStore(t.name,{was:[t]}).catch(()=>{})}).catch(()=>{toast('Could not delete the trip');loadTrips()}));return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
 /* ---- Receipts: read a PDF receipt (Costco, Walmart, Co-op e-receipts) right on the phone, no outside service.
    pdf.js pulls the text out, lines are rebuilt from where the words sit, and each line with a price becomes an item.
    Then each item is matched to what's already on the trip. Nothing changes until the review is applied. ---- */
@@ -2030,13 +2071,28 @@ $('rcok').onclick=()=>{const P=RC2,b=$('rcb');
   const rd=b.querySelector('[data-rd]');if(rd&&rd.checked)$('ted').value=P.date;
   RC2=null;$('rcdlg').close();drawTE();$('temsg').textContent='Receipt applied. Check it over, then tap Save.'};
 $('rcx').onclick=()=>{RC2=null;$('rcdlg').close()};
+/* sort To get by aisle, roughly how a store is laid out; your choice is kept on this phone */
+const AISLES=[['Produce',/\b(apple|banana|berr|grape|orange|lemon|lime|avocado|tomato|potato|onion|garlic|pepper|lettuce|spinach|kale|salad|carrot|celery|cucumber|broccoli|cauliflower|mushroom|zucchini|corn|fruit|veg|kiwi|mango|pear|peach|plum|melon|cherr|herb|cilantro|parsley|ginger|squash|asparagus|cabbage)/i],
+  ['Bakery',/\b(bread|bagel|bun|roll|tortilla|wrap|pita|croissant|muffin|loaf|sourdough|cake|pie|naan)/i],
+  ['Meat & seafood',/\b(chicken|beef|pork|steak|ground|bacon|sausage|ham|turkey|lamb|salmon|fish|shrimp|tuna|thigh|breast|wing|rib|meat|jerky|hot dog|deli)/i],
+  ['Dairy & eggs',/\b(milk|cheese|yogurt|yoghurt|(?<!peanut )butter|cream|egg|cottage|sour cream|kefir|fairlife)/i],
+  ['Frozen',/\b(frozen|ice cream|pizza|fries|waffle|popsicle|nugget)/i],
+  ['Pantry',/\b(rice|pasta|noodle|flour|sugar|oil|vinegar|sauce|spice|season|salt|cereal|oat|soup|can|beans|peanut butter|jam|honey|syrup|ketchup|mustard|mayo|broth|stock|baking|coffee|tea)/i],
+  ['Snacks & drinks',/\b(chip|cracker|cookie|candy|chocolate|snack|bar|popcorn|nut|pretzel|pop|soda|juice|water|drink|coke|pepsi|bubly|energy|c4|batch|gatorade|beer|wine|krisp)/i],
+  ['Health & household',/\b(paper|towel|tissue|toilet|soap|shampoo|detergent|dish|clean|trash|garbage|bag|foil|wrap|floss|toothpaste|tooth|vitamin|pill|supplement|ashwag|magnes|fibre|fiber|protein powder|medicine|razor|deodorant|battery|light ?bulb)/i]];
+const aisleOn=()=>{try{return localStorage.getItem('fw-aisle')==='1'}catch(e){return false}};
+const aisleOf=t=>{const a=[AISLES[4],['Pantry',/\b(season|spice|sauce|dressing|marinade)/i]].concat(AISLES).find(([,r])=>r.test(t)); // these win first: "frozen berries", "lemon pepper seasoning"
+return a?a[0]:'Other'};
+const byAisle=its=>{const g=new Map([...AISLES.map(a=>[a[0],[]]),['Other',[]]]);its.forEach(i=>g.get(aisleOf(i.text)).push(i));return [...g].filter(([,v])=>v.length)};
 /* press and hold an item that isn't in the cart yet to move it to another list */
 let MV=null;
-function openMove(i){const others=L.lists.filter(x=>x.id!==i.list);if(!others.length){toast('Make another list first');return}
-  MV=i;$('mvh').textContent=`Move “${i.text}” to`;$('mvl').innerHTML=others.map(x=>`<button type=button class="btn mvb" data-mv="${esc(x.id)}" style="--lc:${lcol(x)}"><i class=ldot></i>${esc(x.name)}</button>`).join('');openD($('mvdlg'))}
+function openMove(i){const others=L.lists.filter(x=>x.id!==i.list); // hold an item: rename it, or move it to another list
+  MV=i;$('mvt').value=i.text;$('mvlh').hidden=!others.length;$('mvl').innerHTML=others.map(x=>`<button type=button class="btn mvb" data-mv="${esc(x.id)}" style="--lc:${lcol(x)}"><i class=ldot></i>${esc(x.name)}</button>`).join('');openD($('mvdlg'))}
 $('mvl').onclick=async e=>{const b=e.target.closest('[data-mv]');if(!b||!MV)return;const i=MV,from=i.list,to=b.dataset.mv;MV=null;$('mvdlg').close();
   i.list=to;drawLists();cacheSave();try{await lop('setItem',{id:i.id,list:to});toast(`Moved to ${(L.lists.find(x=>x.id===to)||{}).name||'the other list'}`)}catch(e){i.list=from;drawLists();toast(e.message||'Could not move it')}};
 $('mvx').onclick=()=>{MV=null;$('mvdlg').close()};
+$('mvf').onsubmit=async e=>{e.preventDefault();const i=MV,t=$('mvt').value.trim(),old=i&&i.text;MV=null;$('mvdlg').close();if(!i||!t||t===old)return;
+  i.text=t;drawLists();cacheSave();try{await lop('setItem',{id:i.id,text:t})}catch(x){i.text=old;drawLists();toast(x.message||'Could not rename it')}};
 (()=>{const lb=$('lbody');let tm=0,x0=0,y0=0,fired=false;const stop=()=>{clearTimeout(tm);tm=0};
   lb.addEventListener('pointerdown',e=>{fired=false;    const li=e.target.closest('.li:not(.done)');if(!li||e.target.closest('.lqb,.ib,.ck'))return;
     const b=li.querySelector('.tx[data-t]'),i=b&&L.items.find(x=>x.id===b.dataset.t);if(!i)return;x0=e.clientX;y0=e.clientY;
@@ -2057,14 +2113,14 @@ function drawLists(){
   const its=L.items.filter(i=>i.list===l.id),op=its.filter(i=>i.done!=='Y').sort(byC),dn=its.filter(i=>i.done==='Y').sort(byC),pct=its.length?Math.round(dn.length/its.length*100):0,w=tripWhen(l),em=lead({title:l.name});
   const sub=!its.length?'Nothing on the list yet':op.length?`${op.length} to get${dn.length?` · ${dn.length} in the cart`:''}`:'Everything is in the cart';
   const row=i=>{const d=i.done==='Y';
-    return `<div class="li${d?' done':''}"><button class="ck${d?' on':''}" data-t="${esc(i.id)}" aria-label="${d?'Put back on the list':'Got it'}">${TICK}</button><button class=tx data-t="${esc(i.id)}"><span class=ln2>${esc(i.text)}${d&&qn(i)>1?`<span class=lqx> ×${qn(i)}</span>`:''}</span><span class="lp${(L.prices||{})[pKey(i.text,l.name)]?' set':''}" data-pr="${esc(i.id)}" title="Tap to set the real price">${(L.prices||{})[pKey(i.text,l.name)]?'':'~'}${money(priceOf(i.text,l.name)*qn(i))}${qn(i)>1?` · ${money(priceOf(i.text,l.name))} each`:''}</span></button>${d?'':qn(i)>1?`<span class=lqs><button class=lqb data-qm="${esc(i.id)}" aria-label="One less">−</button><b>${qn(i)}</b><button class=lqb data-qp="${esc(i.id)}" aria-label="One more">+</button></span>`:`<button class="lqb one" data-qp="${esc(i.id)}" aria-label="Add one more ${esc(i.text)}">+</button>`}<button class=ib data-x="${esc(i.id)}" aria-label="Delete item">${CROSS}</button></div>`};
+    return `<div class="li${d?' done':''}"><button class="ck${d?' on':''}" data-t="${esc(i.id)}" aria-label="${d?'Put back on the list':'Got it'}">${TICK}</button><button class=tx data-t="${esc(i.id)}"><span class=ln2>${esc(i.text)}${d&&qn(i)>1?`<span class=lqx> ×${qn(i)}</span>`:''}</span><span class="lp${(L.prices||{})[pKey(i.text,l.name)]?' set':''}" data-pr="${esc(i.id)}" title="Tap to set the real price">${priceOf(i.text,l.name)?`${(L.prices||{})[pKey(i.text,l.name)]?'':'~'}${money(priceOf(i.text,l.name)*qn(i))}${qn(i)>1?` · ${money(priceOf(i.text,l.name))} each`:''}`:'No price yet'}</span></button>${d?'':qn(i)>1?`<span class=lqs><button class=lqb data-qm="${esc(i.id)}" aria-label="One less">−</button><b>${qn(i)}</b><button class=lqb data-qp="${esc(i.id)}" aria-label="One more">+</button></span>`:`<button class="lqb one" data-qp="${esc(i.id)}" aria-label="Add one more ${esc(i.text)}">+</button>`}<button class=ib data-x="${esc(i.id)}" aria-label="Delete item">${CROSS}</button></div>`};
   const sg=suggest(l);
   $('lbody').innerHTML=`<div class="card lcard" style="--lc:${lcol(l)}"><div class=lhero><div class=lhd><span class=lbig>${em?em[1]:CART}</span><div class=lti><h2>${esc(em?l.name.slice(em[0].length)||l.name:l.name)}</h2><p class=lsub>${sub}</p></div><button class=lpen data-le aria-label="Change the store or date, or delete this list">${PEN}</button></div>`+
-    `<div class=lrow><button class="ltrip${w?w.n<0?' past':w.n<2?' soon':'':' none'}" data-le>${CAL}<span>${w?esc(w.long):'Plan the trip date'}</span></button>${its.length?`<div class=ltot title="Estimated total for this trip"><small>Est. total</small><b>~${money(its.reduce((a,i)=>a+priceOf(i.text,l.name)*qn(i),0))}</b></div>`:''}</div>`+
+    `<div class=lrow><button class="ltrip${w?w.n<0?' past':w.n<2?' soon':'':' none'}" data-le>${CAL}<span>${w?esc(w.long):'Plan the trip date'}</span></button>${its.length?`<div class=ltot title="Estimated total for this trip"><small>Est. total</small>${(()=>{const un=its.filter(i=>!priceOf(i.text,l.name)).length;return `<b>${un===its.length?'—':'~'+money(its.reduce((a,i)=>a+priceOf(i.text,l.name)*qn(i),0))}</b>${un?`<small class=ltun>${un} without a price</small>`:''}`})()}</div>`:''}</div>`+
     (its.length?`<div class=lprog><div class=prog aria-hidden="true"><i style="width:${pct}%"></i></div></div>`:'')+`</div><div class=lin>`+
     `<form id=ladd><input type=text id=lin placeholder="Add an item" autocapitalize=sentences autocomplete=off enterkeyhint=done aria-label="New item">${emoBtn('lin')}<button class="btn p">Add</button></form><div id=lsug class=lsug aria-live=polite></div>`+
     (sg.length?`<div class=lsg aria-label="Often bought"><span>Often</span>${sg.map(t=>`<button class=chip data-s="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:'')+
-    (op.length?`<div class=lsec><h3>To get<b>${op.length}</b></h3>${op.map(row).join('')}</div>`:its.length?`<div class=lall><span>✓</span><p class=lalt>All set. Tap <b>Complete trip</b> below when you’re done.</p></div>`:`<p class="empty lem">Nothing here yet. Add your first item above.</p>`)+
+    (op.length?`<div class=lsec><h3>To get<b>${op.length}</b><button type=button class=lsort data-aisle aria-pressed="${aisleOn()}">${aisleOn()?'By aisle':'As added'}</button></h3>${aisleOn()?byAisle(op).map(([a,g])=>`<h4 class=lai>${a}</h4>${g.map(row).join('')}`).join(''):op.map(row).join('')}</div>`:its.length?`<div class=lall><span>✓</span><p class=lalt>All set. Tap <b>Complete trip</b> below when you’re done.</p></div>`:`<p class="empty lem">Nothing here yet. Add your first item above.</p>`)+
     (dn.length?`<div class="lsec cart${L.fold?' fold':''}"><h3><button class=lfold data-fold aria-expanded="${!L.fold}">In the cart<b>${dn.length}</b>${CHEV}</button><button class=lk data-clr>Clear</button></h3>${L.fold?'':dn.map(row).join('')}</div><button class="btn p ldone" data-done>${TICK}<span>${L.sure===l.id?'Tap again to complete the trip':'Complete trip'}</span></button>`:'')+`</div></div>`;
   if(draft)$('lin').value=draft;if(had)$('lin').focus();
 }
@@ -2106,7 +2162,8 @@ function priceOf(text,store,raw){ // a price someone typed in wins, then a close
     st=storeK(store),pack=PACK.test(t),costco=st==='costco',
     f=pack?(costco?.85:1):(STOREX[st]??1.1); // a case is already bulk, so Costco's bulk bump doesn't apply twice
   const c=costco&&!pack&&COSTCO[k];
-  return Math.round((c||(k?PRICE[k]:5)*f*(pack?6:1))*q*2)/2; // to the nearest 50 cents
+  if(!c&&!k)return 0; // nothing to go on: no made-up number
+  return Math.round((c||PRICE[k]*f*(pack?6:1))*q*2)/2; // to the nearest 50 cents
 }
 const COSTCO={'rotisserie chicken':8,'eggs':8.5,'egg':8.5,'bananas':2.5,'banana':2.5,'milk':7,'protein shakes':38,'protein bars':30};
 const money=v=>'$'+(v%1?v.toFixed(2):v.toFixed(0));
@@ -2118,8 +2175,8 @@ const qn=i=>Math.max(1,+i.qty||1);
 /* the price window: type what it really costs (each); Scout remembers it for that item at that store, for everyone */
 let PR=null;
 function openPrice(i){const l=curList();if(!l)return;PR={k:pKey(i.text,l.name),est:priceOf(i.text,l.name,true)};
-  $('prh').textContent=i.text;$('prs').textContent=`Each, at ${l.name}`;const v=(L.prices||{})[PR.k];$('prv').value=v!=null?v:'';$('prv').placeholder=PR.est.toFixed(2);
-  $('prm').textContent=v!=null?`Scout’s guess was $${PR.est.toFixed(2)}.`:`Scout’s guess: $${PR.est.toFixed(2)}`;$('prclr').hidden=v==null;openD($('prdlg'));setTimeout(()=>$('prv').focus(),50)}
+  $('prh').textContent=i.text;$('prs').textContent=`Each, at ${l.name}`;const v=(L.prices||{})[PR.k];$('prv').value=v!=null?v:'';$('prv').placeholder=PR.est?PR.est.toFixed(2):'$';
+  $('prm').textContent=!PR.est?'Scout has no guess for this one yet.':v!=null?`Scout’s guess was $${PR.est.toFixed(2)}.`:`Scout’s guess: $${PR.est.toFixed(2)}`;$('prclr').hidden=v==null;openD($('prdlg'));setTimeout(()=>$('prv').focus(),50)}
 async function putPrice(v){const k=PR.k,old=(L.prices||{})[k];L.prices=Object.assign({},L.prices);if(v==null)delete L.prices[k];else L.prices[k]=v;$('prdlg').close();drawLists();cacheSave();
   try{L.prices=await mut('savePrice',k,v);drawLists();cacheSave()}catch(e){if(old==null)delete L.prices[k];else L.prices[k]=old;drawLists();toast(e.message||'Could not save the price')}}
 $('prf').onsubmit=e=>{e.preventDefault();const v=parseFloat(String($('prv').value).replace(/[$,\s]/g,''));if(!(v>0)){$('prm').textContent='Enter a price, like 47.99';return}putPrice(Math.round(v*100)/100)};
@@ -2157,6 +2214,8 @@ $('lbody').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const it=id=>L.items.find(i=>i.id===id);
   const pr=e.target.closest('[data-pr]');if(pr){const i=it(pr.dataset.pr);if(i)openPrice(i);return}
   if(b.dataset.back!==undefined){L.cur=L.lists[0]?L.lists[0].id:'';drawLists();return}
+  if(b.hasAttribute('data-aisle')){try{localStorage.setItem('fw-aisle',aisleOn()?'0':'1')}catch(e){}drawLists();return}
+  if(b.hasAttribute('data-spend')){try{localStorage.setItem('fw-spend',b.getAttribute('aria-expanded')==='true'?'0':'1')}catch(e){}drawLists();return}
   if(b.dataset.trip){L.openTrip=L.openTrip===b.dataset.trip?'':b.dataset.trip;drawLists();return}
   if(b.dataset.tedit){const t=(L.trips||[]).find(x=>x.id===b.dataset.tedit);if(t)openTrip(t);return}
   if(b.dataset.done!==undefined){const l=curList();if(L.sure!==l.id){L.sure=l.id;drawLists();clearTimeout(L.st);L.st=setTimeout(()=>{L.sure='';if(sec('lists'))drawLists()},4000);return}completeTrip();return}
@@ -2169,7 +2228,8 @@ $('lbody').onclick=async e=>{
   else if(b.dataset.t){const i=it(b.dataset.t);if(i)setItem(i,{done:i.done!=='Y'})}
   else if(b.dataset.qp){const i=it(b.dataset.qp);if(i)setQty(i,qn(i)+1)}
   else if(b.dataset.qm){const i=it(b.dataset.qm);if(i)setQty(i,qn(i)-1)}
-  else if(b.dataset.x){const i=it(b.dataset.x);if(!i)return;L.items=L.items.filter(x=>x!==i);drawLists();cacheSave();if(!String(i.id).startsWith('tmp'))lop('delItem',{id:i.id}).catch(()=>{toast('Could not delete that');L.t=0;loadLists()})}
+  else if(b.dataset.x){const i=it(b.dataset.x);if(!i||String(i.id).startsWith('tmp'))return;const at=L.items.indexOf(i);L.items=L.items.filter(x=>x!==i);drawLists();cacheSave();
+    undoable(i.id,`Removed ${i.text}`,()=>{L.items.splice(Math.min(at,L.items.length),0,i);drawLists();cacheSave()},()=>lop('delItem',{id:i.id}).catch(()=>{toast('Could not delete that');L.t=0;loadLists()}))}
   else if(b.dataset.fold!==undefined){L.fold=!L.fold;drawLists()}
   else if(b.dataset.le!==undefined)editList(curList());
   else if(b.dataset.clr!==undefined){const l=curList();L.items=L.items.filter(i=>!(i.list===l.id&&i.done==='Y'));drawLists();cacheSave();lop('clearDone',{list:l.id}).catch(()=>{toast('Could not clear those');L.t=0;loadLists()})}};
@@ -2269,7 +2329,7 @@ function drawBoard(){
 }
 async function loadBoard(force){
   if(B.loaded){drawBoard();if(!force&&Date.now()-B.t<8e3)return}
-  try{const r=await run('getBoard');if(pend)return;B.t=Date.now();if(B.loaded&&JSON.stringify(r)===JSON.stringify(B.items.filter(i=>!i._tmp)))return;B.items=r;B.loaded=true;if(sec('board'))drawBoard();wbBadge();cacheSave()}
+  try{const r=(await run('getBoard')).filter(i=>!GONE.has(i.id));if(pend)return;B.t=Date.now();if(B.loaded&&JSON.stringify(r)===JSON.stringify(B.items.filter(i=>!i._tmp)))return;B.items=r;B.loaded=true;if(sec('board'))drawBoard();wbBadge();cacheSave()}
   catch(e){if(!B.loaded)$('wb').innerHTML=`<p class=empty>Could not load the whiteboard: ${esc(e.message||e)}</p>`}
 }
 const bop=(op,a)=>mut('boardOp',op,a);
@@ -2286,9 +2346,10 @@ function setBoard(it,p){
   bop('set',p.id?p:{id:it.id,...p}).catch(()=>{toast('Could not save that change');B.t=0;loadBoard(true)});
 }
 function delBoard(it){
-  B.items=B.items.filter(x=>x!==it);drawBoard();cacheSave();
+  const at=B.items.indexOf(it);B.items=B.items.filter(x=>x!==it);drawBoard();cacheSave();
   if(it._tmp){it._gone=1;return}
-  bop('del',{id:it.id}).catch(()=>{toast('Could not delete that');B.t=0;loadBoard(true)});
+  undoable(it.id,it.kind==='todo'?'To-do deleted':'Note deleted',()=>{B.items.splice(Math.min(at,B.items.length),0,it);drawBoard();cacheSave()},
+    ()=>bop('del',{id:it.id}).catch(()=>{toast('Could not delete that');B.t=0;loadBoard(true)}));
 }
 $('wb').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const it=id=>B.items.find(i=>i.id===id);
@@ -2347,11 +2408,12 @@ const REFRESH={
   lists:()=>{L.t=0;if(L.cur==='__past')loadTrips();if(sec('lists'))return loadLists();return run('getLists').then(r=>{if(!pend){setLists(r);cacheSave()}}).catch(()=>{})},
   meals:()=>{M.t=0;if(DD.on)return;if(sec('meals'))return loadMeals();return run('getMeals').then(r=>{if(!pend){M.meals=r.meals;M.cfg=r.config;M.loaded=true;M.t=Date.now();cacheSave()}}).catch(()=>{})},
   rec:()=>{R.t=0;if(R.loaded&&sec('rec'))return loadRecipes();R.loaded=false}};
-async function revTick(){
-  if(revBusy||!F.me||document.hidden||pend||Date.now()-revLast<2500)return;revBusy=true;revLast=Date.now();
+let revUse=Date.now();['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>revUse=Date.now(),{passive:true,capture:true}));
+async function revTick(idle){
+  if(revBusy||!F.me||document.hidden||pend||Date.now()-revLast<(idle===true&&Date.now()-revUse>12e4?24e3:2500))return; // left open untouched: look every ~24 s instead of 8revBusy=true;revLast=Date.now();
   try{const ch=await run('revChanges');for(const a of ch)if(REFRESH[a])await REFRESH[a]()}catch(e){}finally{revBusy=false}
 }
-setInterval(revTick,8e3);
+setInterval(()=>revTick(true),8e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)revTick()});addEventListener('focus',revTick);addEventListener('online',revTick);
 
 /* ---------- meals ---------- */

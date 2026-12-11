@@ -264,6 +264,10 @@ async function addRows_(name, objs) {
   await g(S + '/values/' + enc(name + '!A:A') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST', json: { values: objs.map(o => cells_(HEAD[name], o)) } });
 }
 async function delRow_(name, r) { const id = (await tabs_())[name]; await g(S + ':batchUpdate', { method: 'POST', json: { requests: [{ deleteDimension: { range: { sheetId: id, dimension: 'ROWS', startIndex: r - 1, endIndex: r } } }] } }); }
+async function delWhere_(name, test) { // delete just the matching rows (bottom up), so a row someone else adds meanwhile is never overwritten
+  const id = (await tabs_())[name], rs = (await rowsR_(name)).filter(x => test(x.o)).map(x => x.r).sort((a, b) => b - a);
+  if (rs.length) await g(S + ':batchUpdate', { method: 'POST', json: { requests: rs.map(r => ({ deleteDimension: { range: { sheetId: id, dimension: 'ROWS', startIndex: r - 1, endIndex: r } } })) } });
+}
 async function cfgPutMany_(obj) { // change several settings at once: existing keys in place, new keys added at the end
   const cur = await rowsR_('Config'), at = Object.fromEntries(cur.map(x => [x.o.key, x.r])), upd = [], add = [];
   Object.keys(obj).forEach(k => at[k] ? upd.push({ range: 'Config!A' + at[k] + ':B' + at[k], values: [[k, String(obj[k])]] }) : add.push({ key: k, value: String(obj[k]) }));
@@ -672,7 +676,7 @@ function listOp_(op, a) {
     }
     if (op === 'delList') {
       const x = await byKey_('Lists', a.id); if (x) await delRow_('Lists', x.r);
-      const I = await rows_('ListItems'); if (I.some(i => i.list === a.id)) await write_('ListItems', I.filter(i => i.list !== a.id));
+      await delWhere_('ListItems', i => i.list === a.id);
       return true;
     }
     if (op === 'addItems') {
@@ -690,7 +694,7 @@ function listOp_(op, a) {
     }
     if (op === 'delItem') { const x = await byKey_('ListItems', a.id); if (x) await delRow_('ListItems', x.r); return true; }
     if (op === 'clearDone') {
-      const I = await rows_('ListItems'); if (I.some(i => i.list === a.list && i.done === 'Y')) await write_('ListItems', I.filter(i => !(i.list === a.list && i.done === 'Y')));
+      await delWhere_('ListItems', i => i.list === a.list && i.done === 'Y');
       return true;
     }
     if (op === 'complete') { // the trip is done: what was in the cart goes to the archive, what wasn't stays on the list
@@ -699,9 +703,10 @@ function listOp_(op, a) {
       const pr = a.prices || {}, money = v => { v = Math.round(+v * 100) / 100; return v > 0 && v < 1e5 ? v : 0; };
       const gs = new Set(Array.isArray(a.guess) ? a.guess : []), items = got.map(i => Object.assign({ t: i.text, q: +i.qty || 1, p: money(pr[i.id]) }, gs.has(i.id) && money(pr[i.id]) ? { g: 1 } : {})); // g: a guessed price, not one you paid
       const trip = { id: nid(), list: a.list, name: x.o.name, at: now, by: me, total: String(Math.round(items.reduce((s, i) => s + i.p * i.q, 0) * 100) / 100), items: JSON.stringify(items) };
-      const rest = I.filter(i => !(i.list === a.list && i.done === 'Y')), gone = !rest.some(i => i.list === a.list);
-      await addRows_('Trips', [trip]); await write_('ListItems', rest);
-      if (gone) await delRow_('Lists', x.r); // everything was bought: the list is finished too
+      const ids = new Set(got.map(i => i.id));
+      await addRows_('Trips', [trip]); await delWhere_('ListItems', i => ids.has(i.id));
+      const gone = !(await rows_('ListItems')).some(i => i.list === a.list); // checked after, so something added meanwhile keeps the list
+      if (gone) await delWhere_('Lists', l => l.id === a.list); // everything was bought: the list is finished too
       return Object.assign(trip, { items, total: +trip.total, gone });
     }
     if (op === 'addTrip') { // a past trip made from an old receipt; the same receipt twice is refused
@@ -783,7 +788,7 @@ function boardOp(op, a) {
     }
     if (op === 'del') { const x = await byKey_('Board', a.id); if (x) await delRow_('Board', x.r); return true; }
     if (op === 'clearDone') {
-      const B = await rows_('Board'); if (B.some(i => i.kind === 'todo' && i.done === 'Y')) await write_('Board', B.filter(i => !(i.kind === 'todo' && i.done === 'Y')));
+      await delWhere_('Board', i => i.kind === 'todo' && i.done === 'Y');
       return true;
     }
     throw new Error('Unknown whiteboard action.');
