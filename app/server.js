@@ -912,6 +912,8 @@ async function saveItemNames(list) { // names you've used on trips and receipts;
 async function memEdit(a) { // dev tools: corrections to the item table in one go. items: [{from, to}] renames or merges (to '' removes); names and prices: key -> value, null removes
   a = a || {};
   return locked_(async () => {
+    if (Array.isArray(a.replaceItems)) { const at = new Date().toISOString(), seen = new Set(); // rebuild: the whole name table at once
+      await write_('Items', a.replaceItems.slice(0, 3000).map(x => ({ key: nameKey_(x.name), name: clip_(x.name, 200), uses: String(Math.max(1, Math.round(+x.uses) || 1)), at })).filter(x => x.key && !seen.has(x.key) && seen.add(x.key))); }
     if (Array.isArray(a.items) && a.items.length) { let rows = await rows_('Items'); const at = new Date().toISOString();
       a.items.slice(0, 200).forEach(({ from, to }) => { const fk = nameKey_(from), r = rows.find(x => x.key === fk); to = clip_(to, 200);
         if (!to) { rows = rows.filter(x => x.key !== fk); return; }

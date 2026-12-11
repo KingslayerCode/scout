@@ -757,6 +757,7 @@ html:has(dialog[open]) .cont .bd,html:has(dialog[open]) .cont .wvz,html:has(dial
 
 <dialog id="newsdlg" aria-labelledby="nwh"><h2 id="nwh"></h2><ul id="nwl" class="nwl"></ul><p class="acts"><button class="btn p" type="button" id="nwok">Got it</button></p></dialog>
 <dialog id="devdlg" aria-labelledby="dvh"><div class="dvtop"><h2 id="dvh">Item &amp; price table</h2><button class="btn" type="button" id="devx">Done</button></div>
+  <button class="btn" type="button" id="dvreb" style="margin-top:10px;width:100%">Rebuild from past trips</button>
   <input type="search" id="dvq" placeholder="Search items or receipt numbers" aria-label="Search the table" autocomplete="off"><p class="hint" id="dvsum"></p><div id="dvlist" class="dvlist"></div></dialog>
 <dialog id="tedlg"><form id="tef"><h2 id="teh"></h2>
   <label class="f">Day of the trip<span class="dt"><input type="date" id="ted" required></span></label>
@@ -1736,7 +1737,7 @@ const tripOrder=(a,b)=>tripRank(a)-tripRank(b)||(tripRank(a)===0?String(a.date).
 function tripWhen(l){const n=tripDays(l);if(n==null)return null;const d=pd8(l.date);
   const rel=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
   return{n,short:rel,long:d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(n>1?` · in ${n} days`:n<0?'':n===0?' · today':' · tomorrow')}}
-async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t;L.tt=Date.now();L.tload=0;cacheSave();seedNames();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
+async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t;L.tt=Date.now();L.tload=0;cacheSave();seedNames();devFixOnce();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
   if(L.loaded){drawLists();if(Date.now()-L.t<2e4)return}
   try{const r=await run('getLists');if(pend)return;setLists(r);drawLists();cacheSave()}
   catch(e){if(!L.loaded)$('lbody').innerHTML=`<p class=empty>Could not load lists: ${esc(e.message||e)}</p>`}
@@ -1862,8 +1863,33 @@ async function devSave(box,del){
   try{const res=await mut('memEdit',{items,prices,names});L.names=res.names;L.prices=res.prices;L.rcn=res.rcnames;cacheSave();DV.open=del?'':sKey(nu);drawDev();if(sec('lists'))drawLists();toast(del?'Removed from the table':'Saved')}
   catch(e){const m=box.querySelector('[data-dm]');if(m)m.textContent=e.message||'Could not save'}
 }
+/* Rebuild the table from Past trips: your names on trips win, each receipt line points at the name you last gave it,
+   each item's price is the one from its latest trip, and memory that only repeats old receipt wording is dropped. */
+async function rebuildMem(was=[]){
+  const T=[...(L.trips||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at)));if(!T.length)return null;
+  const names={},use=new Map(),prices={},paid=new Set();
+  T.forEach(t=>{const seen=new Set();t.items.forEach(i=>{if(i.r)names[i.r]=i.t;const k=sKey(i.t);if(!seen.has(k)){seen.add(k);const u=use.get(k)||{name:i.t,uses:0};u.uses++;u.name=i.t;use.set(k,u)}
+    if(i.p){prices[pKey(i.t,t.name)]=i.p;paid.add(storeK(t.name)+'|'+i.p)}})});
+  was.forEach(t=>t.items.forEach(i=>{if(i.p)paid.add(storeK(t.name)+'|'+i.p)})); // prices trips had before a correction count too
+  Object.entries(L.prices||{}).forEach(([k,v])=>{if(!(k in prices)&&paid.has(k.slice(k.lastIndexOf('|')+1)+'|'+v))prices[k]=null}); // an old wording of something a trip already prices
+  const res=await mut('memEdit',{replaceItems:[...use.values()],names,prices});L.names=res.names;L.prices=res.prices;L.rcn=res.rcnames;cacheSave();return res;
+}
+/* shortcut: one-off corrections to the four Costco trips, checked against their receipts (Dec 10 2026); each only applies if the trip still has the old value. Delete once applied. */
+const TRIPFIX=[['cc834157',[['Case of Fairlife Protien Milk',{t:'Case of Fairlife Protein Milk'}],['Chicken Thighs',{q:2,p:25.2},{q:1,p:50.4}]]],
+  ['84d55e71',[['Batch 27 Energy Drinks',{q:1},{q:2}],['Fairlife Protien Milk',{t:'Fairlife Protein Milk'}],['Chicken Breasts',{q:2,p:29.05},{q:2,p:58.1}]]],
+  ['ceabb7be',[['Sweet Peoper',{t:'Sweet Pepper'}]]]];
+async function devFixOnce(){
+  if(!F.dev||!L.trips||devFixOnce.ran)return;devFixOnce.ran=true;try{if(localStorage.getItem('fw-fix1'))return}catch(e){}
+  const was=L.trips.map(t=>({name:t.name,items:t.items.map(i=>({...i}))}));
+  try{for(const [id,fx] of TRIPFIX){const t=L.trips.find(x=>x.id===id);if(!t)continue;let ch=false;const items=t.items.map(i=>({...i}));
+      fx.forEach(([name,to,was])=>{const i=items.find(x=>x.t===name);if(i&&(!was||Object.entries(was).every(([k,v])=>i[k]===v))){Object.assign(i,to);ch=true}});
+      if(ch){const n=await lop('editTrip',{id,items});L.trips=L.trips.map(x=>x.id===id?n:x)}}
+    await rebuildMem(was);try{localStorage.setItem('fw-fix1','1')}catch(e){}if(sec('lists'))drawLists()}catch(e){devFixOnce.ran=false}
+}
 $('devopen').onclick=()=>{$('pdlg').close();DV={q:'',open:''};$('dvq').value='';drawDev();openD($('devdlg'));if(!L.names&&!L.t)loadHousehold().then(drawDev).catch(()=>{})};
 $('devx').onclick=()=>$('devdlg').close();
+$('dvreb').onclick=async()=>{const b=$('dvreb');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again: rebuild names and prices from Past trips';setTimeout(()=>{delete b.dataset.sure;b.textContent='Rebuild from past trips'},4000);return}
+  b.textContent='Rebuilding…';try{if(!L.trips)L.trips=await run('getTrips');await rebuildMem();toast('Table rebuilt from Past trips')}catch(e){toast(e.message||'Could not rebuild')}delete b.dataset.sure;b.textContent='Rebuild from past trips';drawDev()};
 $('dvq').oninput=()=>{DV.q=$('dvq').value;drawDev()};
 $('dvlist').onclick=e=>{const t=e.target,box=t.closest('.dvr');if(!box)return;
   if(!box.classList.contains('on')){DV.open=box.dataset.dk;drawDev();return}
@@ -1871,7 +1897,7 @@ $('dvlist').onclick=e=>{const t=e.target,box=t.closest('.dvr');if(!box)return;
   if(t.closest('[data-dclose]')){DV.open='';drawDev();return}
   if(t.closest('[data-dsave]')){devSave(box,false);return}
   const d=t.closest('[data-ddel]');if(d){if(d.dataset.sure){devSave(box,true);return}d.dataset.sure='1';d.textContent='Tap again to delete';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Delete item'}},4000)}};
-async function loadTrips(){try{L.trips=await run('getTrips');cacheSave();seedNames()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
+async function loadTrips(){try{L.trips=await run('getTrips');cacheSave();seedNames();devFixOnce()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
 async function completeTrip(){
   const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
   const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));recordNames(got.map(i=>i.text.replace(/\s*[x×]\s*\d{1,2}$/i,'')));
@@ -1923,9 +1949,10 @@ const RFEE=/\b(deposit|env(iro|ironmental)? ?fee|eco ?fee|recycl\w*|bottle dep|c
 const ABBR={ks:'kirkland',kirk:'kirkland',org:'organic',gv:'great value',chkn:'chicken',chk:'chicken',brst:'breast',bnls:'boneless',sknls:'skinless',thgh:'thigh',thghs:'thighs',grnd:'ground',gr:'ground',bf:'beef',pk:'pork',mlk:'milk',chs:'cheese',chse:'cheese',mozz:'mozzarella',ched:'cheddar',yog:'yogurt',ygrt:'yogurt',bnna:'banana',strwb:'strawberries',straw:'strawberries',blueb:'blueberries',apl:'apple',pot:'potatoes',pots:'potatoes',tom:'tomatoes',onn:'onion',lett:'lettuce',brd:'bread',btr:'butter',crm:'cream',sr:'sour',wtr:'water',sprk:'sparkling',twl:'towel',twls:'towels',tp:'toilet paper',det:'detergent',laun:'laundry',crl:'cereal',oj:'orange juice',ckies:'cookies',frz:'frozen',veg:'vegetables',pb:'peanut butter',wht:'white',ww:'whole wheat',watr:'water',brea:'bread',app:'apples',fr:'free range',kd:'kraft dinner',sq:'square',filt:'filters',grn:'green',rd:'red',yel:'yellow',skls:'skinless',sml:'small',lrg:'large',lg:'large',med:'medium',sdl:'seedless',grp:'grapes',avo:'avocado',avoc:'avocado',cuc:'cucumber',cuke:'cucumber',brocc:'broccoli',caul:'cauliflower',mush:'mushrooms',pep:'peppers',pepp:'peppers',carr:'carrots',cel:'celery',spin:'spinach',bac:'bacon',saus:'sausage',hmbg:'hamburger',hb:'hamburger',bns:'buns',tort:'tortillas',bgl:'bagels',crackr:'crackers',choc:'chocolate',van:'vanilla',pnut:'peanut',jce:'juice',jc:'juice',cof:'coffee',cff:'coffee',bev:'beverage',sft:'soft',drk:'drink',ff:'french fries',ic:'ice cream',icecr:'ice cream',dish:'dish',soap:'soap',tiss:'tissue',bth:'bath',dsh:'dish'};
 const tidyName=n=>n.toLowerCase().replace(/\*+/g,' ').replace(/([a-z]{2,})(\d)/g,'$1 $2').replace(/\b\d+(\.\d+)?\s*(g|kg|ml|l|lb|ct|pk|rl|oz)\b/gi,'').replace(/\b\d+\s*x\s*\d+(\.\d+)?\s*(g|kg|ml|l|lb|oz)?\b/g,' ').replace(/\b\d{2,}\b(?!\s*%)/g,' ').replace(/\s+/g,' ').trim().split(' ').map(w=>ABBR[w]||w).join(' ').replace(/\s+/g,' ').trim().replace(/^./,c=>c.toUpperCase());
 function parseReceipt(lines){
-  const items=[],totals=[];let date='',pend=null,name0='',done=false,sub=0;
+  const items=[],totals=[];let date='',pend=null,name0='',done=false,sub=0,count=0;
   const TOT=/^\W*(grand\s+)?total\b(?!.*\b(tax|sav\w*|items?|number|disc\w*|qty|units)\b)/i,WT=/^\s*\d+(\.\d+)?\s*(kg|lb|g)\b.*@/i;
   for(const raw0 of lines){const raw=raw0.replace(/\s+/g,' ').trim();if(!raw)continue;
+    const ns=raw.match(/\bitems?\s+sold\s*[=:]?\s*(\d{1,3})\b/i);if(ns){count=count||+ns[1];continue}
     if(!date){const m=raw.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/)||raw.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/);
       if(m){const d=m[1].length===4?new Date(+m[1],m[2]-1,+m[3]):new Date(m[3].length===2?2000+ +m[3]:+m[3],m[1]-1,+m[2]);if(!isNaN(d)&&d.getFullYear()>2000&&d.getFullYear()<2100)date=key(d)}} // shortcut: reads 12/08 as Dec 8 (North American order)
     const at=raw.match(/^\s*(\d{1,2})\s*(?:@|at|x)\s*(?:1\s*for\s*)?\$?(\d+[.,]\d{2})\s*(?:ea\w*)?\s*$/i);
@@ -1940,8 +1967,8 @@ function parseReceipt(lines){
     if(/^\W*(sub-?\s*)?totals?\b|\b(you saved|total savings|savings total)\b/i.test(txt)){name0='';continue} // summary lines (TOTAL TAX, TOTAL SAVINGS) are not discounts
     if(amt<0||ROFF.test(txt)){if(items.length)items[items.length-1].off+=Math.abs(amt);name0='';continue} // a discount (even "/ 1234567 4.00-") comes off the item above it
     if(RSKIP.test(txt)||/\bvoid\b/i.test(txt)){name0='';continue}
-    if(RFEE.test(txt)){if(items.length)items[items.length-1].fee+=amt;continue}                   // and so does a bottle deposit
-    if(WT.test(txt)||!/[a-z]{2}/i.test(txt)){if(!name0)continue;if(RFEE.test(name0)){if(items.length)items[items.length-1].fee+=amt;name0='';continue}txt=name0} // "1.23 kg @ 1.52/kg 1.87" under its name
+    if(RFEE.test(txt)){if(items.length)items[items.length-1].fee+=amt;pend=null;continue}                   // and so does a bottle deposit
+    if(WT.test(txt)||!/[a-z]{2}/i.test(txt)){if(!name0)continue;if(RFEE.test(name0)){if(items.length)items[items.length-1].fee+=amt;name0='';pend=null;continue}txt=name0} // "1.23 kg @ 1.52/kg 1.87" under its name
     name0='';
     // a count at the left of the line: "2 @ 10.99 214203 AMBROSIA APP", "2 x CHIPS", "2 214203 AMBROSIA APP", "2 BANANAS"
     let lq=0,m;
@@ -1952,13 +1979,13 @@ function parseReceipt(lines){
     if(lq&&!(amt/lq>=.1))lq=0;
     const name=txt.replace(/^[A-Z]\s+(?=\d)/,'').replace(/^\d{2,}\s+/,'').replace(/\*+/g,' ').replace(/\b\d{4,}\b/g,'').replace(/\s+[A-Z]{1,2}$/,'').replace(/\s+/g,' ').trim();
     const code=(txt.match(/^(?:[A-Z]\s+)?(\d{4,})\b/)||[])[1];
-    const fromPend=()=>{if(!pend||!(pend.u>0))return 0;if(Math.abs(amt-pend.q*pend.u)<.02)return pend.q;const r=amt/pend.u,n=Math.round(r);return n>=2&&Math.abs(r-n)<.02?n:0}; // "2 @ 7.99" above it, even if the line shows a slightly different count
+    const fromPend=()=>{if(!pend||!(pend.u>0))return 0;if(Math.abs(amt-pend.q*pend.u)<.02)return pend.q;const r=amt/pend.u,n=Math.round(r);if(n>=2&&Math.abs(r-n)<.02)return n;return amt>pend.q*pend.u?pend.q:0}; // meat by weight: "2 @ 7.39" (a /kg price) over 50.40 is 2 packs // "2 @ 7.99" above it, even if the line shows a slightly different count
     if(name&&/[a-z]{2}/i.test(name)){const q=lq||fromPend()||1;items.push({raw:txt,name,amt,q,off:0,fee:0,k:code?'n'+code:'t'+sKey(tidyName(name))})}
     pend=null;
   }
   // the same thing scanned twice is one item bought twice
   const merged=[];items.forEach(i=>{const m=merged.find(x=>x.name.toLowerCase()===i.name.toLowerCase()&&Math.abs(x.amt/x.q-i.amt/i.q)<.005&&!i.off&&!x.off);if(m){m.q+=i.q;m.amt+=i.amt}else merged.push(i)});
-  return{total:totals.length?Math.max(...totals):0,sub,date,items:merged.filter(i=>i.amt-i.off+i.fee>0).map(i=>({raw:i.raw,k:i.k,name:tidyName(i.name),q:i.q,p:Math.round((i.amt-i.off+i.fee)/i.q*100)/100}))};
+  return{total:totals.length?Math.max(...totals):0,sub,count,date,items:merged.filter(i=>i.amt-i.off+i.fee>0).map(i=>({raw:i.raw,k:i.k,name:tidyName(i.name),q:i.q,p:Math.round((i.amt-i.off+i.fee)/i.q*100)/100}))};
 }
 /* your names for receipt lines: once you rename "BUBLY PBCM" to "Bubly grapefruit", that line always reads that way at that store */
 function useNames(rec,store){const st=storeK(store);rec.items.forEach(i=>{i.r=st+'|'+i.k;const n=(L.rcn||{})[i.r];if(n){i.name=n;i.mine=true}});return rec}
@@ -1978,7 +2005,7 @@ function planReceipt(tripItems,rec){
   pairs.forEach(m=>{if(usedT.has(m.ti)||usedR.has(m.ri))return;usedT.add(m.ti);usedR.add(m.ri);match.push(m)});
   tripItems.forEach((t,ti)=>{if(usedT.has(ti)||!t.p)return; // the same receipt again: a line with exactly this price and count is this item, whatever it's called
     const c=rec.items.map((r,ri)=>[r,ri]).filter(([r,ri])=>!usedR.has(ri)&&Math.abs(r.p-t.p)<.005&&r.q===(t.q||1));if(c.length===1){usedT.add(ti);usedR.add(c[0][1]);match.push({ti,ri:c[0][1],sc:1})}});
-  return{match:match.map(m=>({ti:m.ti,r:rec.items[m.ri]})),added:rec.items.filter((r,ri)=>!usedR.has(ri)),missing:tripItems.filter((t,ti)=>!usedT.has(ti)),total:rec.total,sub:rec.sub,date:rec.date};
+  return{match:match.map(m=>({ti:m.ti,r:rec.items[m.ri]})),added:rec.items.filter((r,ri)=>!usedR.has(ri)),missing:tripItems.filter((t,ti)=>!usedT.has(ti)),total:rec.total,sub:rec.sub,count:rec.count,date:rec.date};
 }
 let RC2=null;
 $('rcfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!TE)return;
@@ -1989,7 +2016,8 @@ $('rcfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   catch(x){$('temsg').textContent=x.message||'Could not read that receipt.'}};
 function drawRC(){const P=RC2,sum=P.match.reduce((a,m)=>a+m.r.p*m.r.q,0)+P.added.reduce((a,r)=>a+r.p*r.q,0);
   const d=P.date&&P.date!==$('ted').value?`<label class=rcr><input type=checkbox data-rd checked><span>Use the receipt’s date: <b>${esc(pd8(P.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</b></span></label>`:'';
-  const ok=P.sub&&Math.abs(sum-P.sub)<.02,chk=P.sub?(ok?`<p class="rcok">✓ Adds up to the receipt’s subtotal (${money(P.sub)}), so every line was read.</p>`:`<p class="rcwarn">These come to ${money(sum)} but the receipt’s subtotal is ${money(P.sub)}: ${money(Math.abs(P.sub-sum))} ${sum<P.sub?'is missing':'too much'}. Check the list before applying.</p>`):'';
+  const n=P.match.reduce((a,m)=>a+m.r.q,0)+P.added.reduce((a,r)=>a+r.q,0),cnt=P.count?(n===P.count?` and its ${P.count} items`:''):'',bad=P.count&&n!==P.count?`<p class="rcwarn">The receipt counts ${P.count} items; Scout read ${n}. Check the quantities.</p>`:'';
+  const ok=P.sub&&Math.abs(sum-P.sub)<.02,chk=bad+(P.sub?(ok?`<p class="rcok">✓ Matches the receipt’s subtotal (${money(P.sub)})${cnt}, so every line was read.</p>`:`<p class="rcwarn">These come to ${money(sum)} but the receipt’s subtotal is ${money(P.sub)}: ${money(Math.abs(P.sub-sum))} ${sum<P.sub?'is missing':'too much'}. Check the list before applying.</p>`):'');
   $('rcb').innerHTML=`<p class=hint style="margin:0 0 8px">${P.match.length+P.added.length} items · ${money(sum)}${P.total?` · ${money(P.total)} with tax`:''}</p>`+chk+d
     +(P.match.length?`<h3>Prices to update</h3>`+P.match.map((m,k)=>{const t=TE.items[m.ti];return `<label class=rcr><input type=checkbox data-rm="${k}" checked><span><b>${esc(t.t)}</b><small>${esc(m.r.raw)}</small></span><span class=rcp>${t.p&&t.p!==m.r.p?`<s>${money(t.p)}</s> `:''}${money(m.r.p)}${m.r.q>1?` ×${m.r.q}`:''}</span></label>`}).join(''):'')
     +(P.added.length?`<h3>Missed on the trip</h3>`+P.added.map((r,k)=>`<div class=rcr><input type=checkbox data-ra="${k}" checked aria-label="Add it"><input type=text class=rcn data-rn="${k}" value="${esc(r.name)}" aria-label="Name"><span class=rcp>${money(r.p)}${r.q>1?` ×${r.q}`:''}</span></div>`).join(''):'')
