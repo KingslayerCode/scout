@@ -271,6 +271,7 @@ dialog label.l{display:flex;align-items:center;gap:10px;padding:5px 0;cursor:poi
 .trh svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s;flex:none}.trp.open .trh svg{transform:rotate(180deg)}
 .tre{flex:none;width:44px;height:44px;margin-right:10px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}.tre svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tri{list-style:none;margin:0;padding:0 18px 14px}.tri li{display:grid;grid-template-columns:1fr 34px 64px 70px;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}.tri li span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.tri .trih{font-size:12px;font-weight:600;color:var(--mut);border-top:0;padding-bottom:2px}.tri i{color:var(--mut);font-style:normal}
+.lsug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:0;margin:-2px 2px 8px;font-size:13.5px;color:var(--mut)}.lsug:empty{display:none}.lsn{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:13.5px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lall .lalt{margin:0;font-size:15.5px;line-height:1.35;text-align:left}.lall{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:18px;border-radius:16px;background:color-mix(in srgb,var(--lc) 14%,var(--card));color:var(--lc);font-weight:700;font-size:17px}.lall span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lc);color:#fff;font-size:16px}
 .lem{padding:28px 12px}
 .lempty{text-align:center;padding:36px 20px!important}.lempty .lbig{margin:0 auto 12px;width:64px;height:64px;border-radius:20px}.lempty .lbig svg{width:34px;height:34px}.lempty h2{margin:0 0 6px;font-size:22px}
@@ -948,7 +949,7 @@ let S={sources:[],loaded:0,dirty:false},F={events:[],profiles:[],me:'',writable:
 let pend=0;const mut=(fn,...a)=>{pend++;return run(fn,...a).finally(()=>{pend--})};
 /* last-known data is kept on the device so the app paints instantly, then refreshes quietly */
 const CK='fw-cache-1';let ct;
-function cacheSave(){clearTimeout(ct);ct=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify({WX:{place:WX.place,days:WX.days,cur:WX.cur,t:WX.t},F,L:{lists:L.lists,items:L.items,prices:L.prices,trips:L.trips,rcnames:L.rcn},M:{meals:M.meals,cfg:M.cfg},B:B.items.filter(i=>!i._tmp)}))}catch(e){}},500)}
+function cacheSave(){clearTimeout(ct);ct=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify({WX:{place:WX.place,days:WX.days,cur:WX.cur,t:WX.t},F,L:{lists:L.lists,items:L.items,prices:L.prices,trips:L.trips,rcnames:L.rcn,names:L.names},M:{meals:M.meals,cfg:M.cfg},B:B.items.filter(i=>!i._tmp)}))}catch(e){}},500)}
 function paintCache(){
   let c=null;try{c=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
   if(!c||!c.F||!c.F.me)return false;
@@ -1719,14 +1720,14 @@ const byC=(a,b)=>String(a.created).localeCompare(String(b.created));
 const curList=()=>L.lists.find(l=>l.id===L.cur);
 const STORES=['Costco','Walmart','Co-op'],SCOL={costco:'#e5484d',walmart:'#3e63dd','co-op':'#30a46c'},OCOL=['#f76b15','#8e4ec6','#12a594','#d6409f'];
 const lcol=l=>SCOL[String(l.name).trim().toLowerCase()]||OCOL[hsh(String(l.name).toLowerCase())%OCOL.length];
-const setLists=r=>{if(r.prices)L.prices=r.prices;if(r.rcnames)L.rcn=r.rcnames;const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list));L.loaded=true;L.t=Date.now();if(!curList()&&L.cur!=='__past')L.cur=L.lists[0]?L.lists[0].id:''};
+const setLists=r=>{if(r.prices)L.prices=r.prices;if(r.rcnames)L.rcn=r.rcnames;if(r.names){L.names=r.names;setTimeout(seedNames,0)}const ls=r.lists.filter(l=>l.kind!=='todo');L.lists=ls.sort(tripOrder);L.items=r.items.filter(i=>ls.some(l=>l.id===i.list));L.loaded=true;L.t=Date.now();if(!curList()&&L.cur!=='__past')L.cur=L.lists[0]?L.lists[0].id:''};
 function tripDays(l){return l.date?Math.round((pd8(l.date)-today0())/864e5):null}
 const tripRank=l=>{const n=tripDays(l);return n==null?1:n<0?2:0};
 const tripOrder=(a,b)=>tripRank(a)-tripRank(b)||(tripRank(a)===0?String(a.date).localeCompare(b.date):tripRank(a)===2?String(b.date).localeCompare(a.date):0)||byC(a,b);
 function tripWhen(l){const n=tripDays(l);if(n==null)return null;const d=pd8(l.date);
   const rel=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
   return{n,short:rel,long:d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(n>1?` · in ${n} days`:n<0?'':n===0?' · today':' · tomorrow')}}
-async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t;L.tt=Date.now();L.tload=0;cacheSave();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
+async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t;L.tt=Date.now();L.tload=0;cacheSave();seedNames();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
   if(L.loaded){drawLists();if(Date.now()-L.t<2e4)return}
   try{const r=await run('getLists');if(pend)return;setLists(r);drawLists();cacheSave()}
   catch(e){if(!L.loaded)$('lbody').innerHTML=`<p class=empty>Could not load lists: ${esc(e.message||e)}</p>`}
@@ -1788,16 +1789,36 @@ $('lbody').addEventListener('change',async e=>{if(e.target.id!=='rcimp')return;c
         trip.items.forEach(i=>{if(i.r&&i.p)prices[pKey(i.t,store)]=i.p})}
       else{trip=await lop('addTrip',{name:store,at,src,items:rec.items.map(i=>({t:i.name,q:i.q,p:i.p,r:i.r}))});if(trip.dup){res.dup++;continue}res.add++;
         trip.items.forEach(i=>{if(i.p)prices[pKey(i.t,store)]=i.p})}
-      L.trips=(L.trips||[]).filter(t=>t.id!==trip.id).concat(trip).sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
+      recordNames(trip.items.map(i=>i.t));L.trips=(L.trips||[]).filter(t=>t.id!==trip.id).concat(trip).sort((p,q)=>String(q.at).localeCompare(String(p.at)))}
     catch(x){res.bad.push(`${g.f.name}: ${x.message||x}`)}}
   if(Object.keys(prices).length){L.prices=Object.assign({},L.prices,prices);mut('savePrices',prices).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})}
   cacheSave();drawLists();
   msg([res.add&&`${res.add} trip${res.add>1?'s':''} added`,res.merge&&`${res.merge} filled into a trip you already had`,res.dup&&`${res.dup} already imported`,res.bad.length&&`couldn’t read: ${res.bad.join('; ')}`].filter(Boolean).join(' · ')||'Nothing to import.');
 });
-async function loadTrips(){try{L.trips=await run('getTrips');cacheSave()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
+/* The name table: every item name you've settled on (on a finished trip, a receipt, or in the trip editor), once each.
+   Typing a new list item finds the closest one and uses it, so "c4 jolly" goes on the list as "Case of C4 Jolly Rancher Energy Drinks". */
+function recordNames(names){names=[...new Set(names.map(n=>String(n||'').trim()).filter(n=>/\p{L}/u.test(n)))];if(!names.length)return;
+  const have=new Map((L.names||[]).map(x=>[sKey(x.name),x]));names.forEach(n=>{const x=have.get(sKey(n));if(x){x.uses++;x.name=n}else have.set(sKey(n),{name:n,uses:1})});
+  L.names=[...have.values()];cacheSave();mut('saveItemNames',names).then(r=>{if(Array.isArray(r)&&r.length)L.names=r;cacheSave()}).catch(()=>{})}
+function seedNames(){ // first time: fill the table from the trips and receipt names you already have
+  if(seedNames.done||!L.names||L.names.length||!L.trips)return;const all=L.trips.flatMap(t=>t.items.map(i=>i.t)).concat(Object.values(L.rcn||{}));if(!all.length)return;seedNames.done=true;recordNames(all)}
+const ed1=(a,b)=>{if(Math.abs(a.length-b.length)>1||a.length<5)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}; // one typo in a longer word
+function nameMatch(typed){
+  const A=pToks(typed);if(!A.length)return{best:'',alts:[]};const exact=(L.names||[]).find(x=>sKey(x.name)===sKey(typed));if(exact)return{best:'',alts:[],exact:exact.name};
+  const sc=[];(L.names||[]).forEach(x=>{const B=pToks(x.name);if(!B.length)return;const eq=(a,b)=>tokEq(a,b)||ed1(a,b),hit=A.filter(a=>B.some(b=>eq(a,b)));
+    if(hit.length<A.length||!hit.some(a=>!PWEAK.has(a)))return; // every word you typed has to be in it, and not just a brand word
+    sc.push({n:x.name,s:B.filter(b=>A.some(a=>eq(a,b))).length/B.length+Math.min(x.uses,20)/400})});
+  sc.sort((a,b)=>b.s-a.s||a.n.length-b.n.length);if(!sc.length)return{best:'',alts:[]};
+  // one name fits: use it. Several fit and none is a clear match (you typed a small part of each): ask, don't guess
+  return sc.length>1&&(sc[0].s<.75||sc[0].s-sc[1].s<.06)?{best:'',alts:sc.slice(0,3).map(x=>x.n)}:{best:sc[0].n,alts:sc.slice(1,3).map(x=>x.n)};
+}
+const lsug=()=>{const i=$('lin'),b=$('lsug');if(!i||!b)return;const v=i.value.trim().replace(/\s*[x×]\s*\d{1,2}$/i,''),m=v.length>1?nameMatch(v):{best:'',alts:[]};
+  b.innerHTML=m.best?`<span>Adds as</span><button type=button class=lsn data-sn="${esc(m.best)}">${esc(m.best)}</button>`:m.alts.length?`<span>Did you mean</span>${m.alts.map(n=>`<button type=button class=lsn data-sn="${esc(n)}">${esc(n)}</button>`).join('')}`:''};
+$('lbody').addEventListener('input',e=>{if(e.target.id==='lin')lsug()});
+async function loadTrips(){try{L.trips=await run('getTrips');cacheSave();seedNames()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
 async function completeTrip(){
   const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
-  const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));
+  const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));recordNames(got.map(i=>i.text.replace(/\s*[x×]\s*\d{1,2}$/i,'')));
   L.items=L.items.filter(i=>!(i.list===l.id&&i.done==='Y'));L.sure='';drawLists();cacheSave();
   try{const t=await lop('complete',{list:l.id,prices});L.trips=[t].concat(L.trips||[]);
     if(t.gone){L.lists=L.lists.filter(x=>x.id!==l.id);L.items=L.items.filter(i=>i.list!==l.id);L.cur=L.lists[0]?L.lists[0].id:'';if(l.date)reloadF().catch(()=>{})} // nothing left on it: the list is done too
@@ -1823,7 +1844,7 @@ $('tef').onsubmit=e=>{e.preventDefault();teRead();const [y,m,d]=$('ted').value.s
   const items=TE.items.filter(i=>i.t),learn=items.filter(i=>i.p&&i.p!==i.o); // typed a new price: remember it for that store
   items.forEach(i=>{if(!i.p)i.p=priceOf(i.t,TE.name)}); // left blank: keep the guess
   learn.forEach(i=>{const k=pKey(i.t,TE.name);L.prices=Object.assign({},L.prices,{[k]:i.p});mut('savePrice',k,i.p).then(r=>{L.prices=r;cacheSave()}).catch(()=>{})});
-  learnNames(items);
+  learnNames(items);recordNames(items.map(i=>i.t));
   putTrip({id:TE.id,at:new Date(y,m-1,d,old.getHours(),old.getMinutes()).toISOString(),items:items.map(({t,q,p,r})=>r?{t,q,p,r}:{t,q,p})})};
 $('tedel').onclick=()=>{if($('tedel').dataset.sure){putTrip({id:TE.id,del:true});return}$('tedel').dataset.sure='1';$('tedel').textContent='Tap again to delete';setTimeout(()=>{delete $('tedel').dataset.sure;$('tedel').textContent='Delete trip'},4000)};
 /* ---- Receipts: read a PDF receipt (Costco, Walmart, Co-op e-receipts) right on the phone, no outside service.
@@ -1947,7 +1968,7 @@ function drawLists(){
   $('lbody').innerHTML=`<div class="card lcard" style="--lc:${lcol(l)}"><div class=lhero><div class=lhd><span class=lbig>${em?em[1]:CART}</span><div class=lti><h2>${esc(em?l.name.slice(em[0].length)||l.name:l.name)}</h2><p class=lsub>${sub}</p></div><button class=lpen data-le aria-label="Change the store or date, or delete this list">${PEN}</button></div>`+
     `<div class=lrow><button class="ltrip${w?w.n<0?' past':w.n<2?' soon':'':' none'}" data-le>${CAL}<span>${w?esc(w.long):'Plan the trip date'}</span></button>${its.length?`<div class=ltot title="Estimated total for this trip"><small>Est. total</small><b>~${money(its.reduce((a,i)=>a+priceOf(i.text,l.name)*qn(i),0))}</b></div>`:''}</div>`+
     (its.length?`<div class=lprog><div class=prog aria-hidden="true"><i style="width:${pct}%"></i></div></div>`:'')+`</div><div class=lin>`+
-    `<form id=ladd><input type=text id=lin placeholder="Add an item" autocapitalize=sentences autocomplete=off enterkeyhint=done aria-label="New item">${emoBtn('lin')}<button class="btn p">Add</button></form>`+
+    `<form id=ladd><input type=text id=lin placeholder="Add an item" autocapitalize=sentences autocomplete=off enterkeyhint=done aria-label="New item">${emoBtn('lin')}<button class="btn p">Add</button></form><div id=lsug class=lsug aria-live=polite></div>`+
     (sg.length?`<div class=lsg aria-label="Often bought"><span>Often</span>${sg.map(t=>`<button class=chip data-s="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:'')+
     (op.length?`<div class=lsec><h3>To get<b>${op.length}</b></h3>${op.map(row).join('')}</div>`:its.length?`<div class=lall><span>✓</span><p class=lalt>All set. Tap <b>Complete trip</b> below when you’re done.</p></div>`:`<p class="empty lem">Nothing here yet. Add your first item above.</p>`)+
     (dn.length?`<div class="lsec cart${L.fold?' fold':''}"><h3><button class=lfold data-fold aria-expanded="${!L.fold}">In the cart<b>${dn.length}</b>${CHEV}</button><button class=lk data-clr>Clear</button></h3>${L.fold?'':dn.map(row).join('')}</div><button class="btn p ldone" data-done>${TICK}<span>${L.sure===l.id?'Tap again to complete the trip':'Complete trip'}</span></button>`:'')+`</div></div>`;
@@ -1968,6 +1989,11 @@ const PFILL=new Set('a an the of and with for case cases pack pk box bag bags bo
 const pToks=t=>sKey(String(t).replace(/\|.*$/,'')).split(' ').filter(w=>w&&!PFILL.has(w));
 const tokEq=(a,b)=>a===b||(Math.min(a.length,b.length)>=4&&(a.startsWith(b)||b.startsWith(a)));
 let PFZ={src:null,memo:{}};
+let TPZ={src:null,map:{}};
+function tripPrice(text,store){ // what it cost the last time it was on a finished trip at this store
+  if(TPZ.src!==L.trips){TPZ={src:L.trips,map:{}};[...(L.trips||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(t=>t.items.forEach(i=>{if(i.p)TPZ.map[sKey(i.t)+'|'+storeK(t.name)]=i.p}))}
+  return TPZ.map[sKey(text)+'|'+storeK(store)]||0;
+}
 function nearPrice(text,store){
   if(PFZ.src!==L.prices)PFZ={src:L.prices,memo:{}};const st='|'+storeK(store),id=sKey(text)+st;if(id in PFZ.memo)return PFZ.memo[id];
   const A=pToks(text);let best=0,val=0;
@@ -1979,6 +2005,7 @@ function nearPrice(text,store){
 }
 function priceOf(text,store,raw){ // a price someone typed in wins, then a close match to one; otherwise a fixed table (shortcut: not live prices, a ballpark only)
   const mine=(L.prices||{})[pKey(text,store)];if(mine&&!raw)return mine;
+  const past=tripPrice(text,store);if(past&&!raw)return past;
   const near=nearPrice(text,store);if(near)return near;
   const t=String(text).toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,' '),k=PKEYS.find(k=>new RegExp('(^|\\s)'+k.replace(/[-]/g,'\\-')+'(s|es)?(\\s|$)').test(t)),
     q=Math.min(24,+((t.match(/^\s*(\d{1,2})\s*x?\s/)||t.match(/\sx\s*(\d{1,2})\s*$/)||[])[1]||1)),
@@ -2042,6 +2069,9 @@ $('lbody').onclick=async e=>{
   if(b.dataset.q)newList(b.dataset.q);
   else if(b.dataset.other!==undefined)editList(null,true);
   else if(b.dataset.s){addItems(L.cur,[b.dataset.s])}
+  else if(b.dataset.sn){const i=$('lin');i.value=b.dataset.sn;lsug();i.focus()}
+  else if(b.dataset.keep){const it=L.items.find(i=>i.list===L.cur&&i.done!=='Y'&&i.text===b.dataset.was);const k=b.dataset.keep[0].toLocaleUpperCase()+b.dataset.keep.slice(1);
+    if(it){it.text=k;drawLists();lop('setItem',{id:it.id,text:k}).catch(()=>{})}$('lsug').innerHTML=''}
   else if(b.dataset.t){const i=it(b.dataset.t);if(i)setItem(i,{done:i.done!=='Y'})}
   else if(b.dataset.qp){const i=it(b.dataset.qp);if(i)setQty(i,qn(i)+1)}
   else if(b.dataset.qm){const i=it(b.dataset.qm);if(i)setQty(i,qn(i)-1)}
@@ -2049,7 +2079,10 @@ $('lbody').onclick=async e=>{
   else if(b.dataset.fold!==undefined){L.fold=!L.fold;drawLists()}
   else if(b.dataset.le!==undefined)editList(curList());
   else if(b.dataset.clr!==undefined){const l=curList();L.items=L.items.filter(i=>!(i.list===l.id&&i.done==='Y'));drawLists();cacheSave();lop('clearDone',{list:l.id}).catch(()=>{toast('Could not clear those');L.t=0;loadLists()})}};
-$('lbody').onsubmit=e=>{e.preventDefault();const inp=$('lin'),t=inp.value.trim();if(!t||!curList())return;inp.value='';addItems(L.cur,[t]);$('lin').focus()};
+$('lbody').onsubmit=async e=>{e.preventDefault();const inp=$('lin');let t=inp.value.trim();if(!t||!curList())return;inp.value='';
+  const q=(t.match(/\s*([x×]\s*\d{1,2})$/i)||['',''])[1],base=t.replace(/\s*[x×]\s*\d{1,2}$/i,''),m=nameMatch(base),fix=m.best&&m.best!==base;
+  await addItems(L.cur,[fix?m.best+(q?' '+q:''):t]);$('lin').focus();
+  const b=$('lsug');if(b)b.innerHTML=fix?`<span>Added as <b>${esc(m.best)}</b></span><button type=button class=lsn data-keep="${esc(base)}" data-was="${esc(m.best)}">Keep “${esc(base)}”</button>`:''};
 $('lnew').onclick=()=>editList(null);
 $('lpast').onclick=()=>{if(L.cur==='__past'){L.cur=L.lists[0]?L.lists[0].id:'';drawLists();return}L.cur='__past';loadTrips();drawLists()};
 /* the store and trip date window: Costco, Walmart, Co-op, or Other (which asks for a name) */

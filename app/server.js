@@ -17,6 +17,7 @@ const HEAD = {
   Trips: ['id', 'list', 'name', 'at', 'by', 'total', 'items', 'src'],
   Prices: ['key', 'price', 'at', 'by'], // remembered prices: 'item|store' -> dollars each
   Names: ['key', 'name', 'at', 'by'],   // your names for receipt lines: 'store|n<item number>' -> name
+  Items: ['key', 'name', 'uses', 'at'],  // every item name you've settled on, once each: new list items are matched to these
   Meals: ['id', 'container', 'name', 'created', 'frozen', 'moved', 'loc', 'addedBy', 'movedAt'],
   Config: ['key', 'value'],
   Events: ['sourceKey', 'owner', 'id', 'title', 'start', 'end', 'allDay', 'location'],
@@ -402,7 +403,7 @@ async function getFamily() {
     events: evs.filter(e => sel.has(e.sourceKey)).map(e => Object.assign(e, { cal: names[e.sourceKey] || '' })).concat(shr.map(sharedOut_)) };
 }
 // Lists + meals in one round trip, loaded quietly after the calendar appears so those tabs open instantly.
-async function getHousehold() { const [l, i, m, c, b, p, n] = (await manyR_(['Lists', 'ListItems', 'Meals', 'Config', 'Board', 'Prices', 'Names'])).map(a => a.map(x => x.o)); return Object.assign({ lists: l, items: i, meals: m, config: cfg_(c), board: b }, await mem_(p, n, c)); }
+async function getHousehold() { const [l, i, m, c, b, p, n, it] = (await manyR_(['Lists', 'ListItems', 'Meals', 'Config', 'Board', 'Prices', 'Names', 'Items'])).map(a => a.map(x => x.o)); return Object.assign({ lists: l, items: i, meals: m, config: cfg_(c), board: b, names: names_(it) }, await mem_(p, n, c)); }
 async function saveNews(id) { await cfgSet_('news:' + me_(), String(id || '').slice(0, 60)); return true; } // the last "What's new" this person has seen
 async function savePrefs(p) {
   if (THEMES.indexOf(p && p.theme) < 0) throw new Error('Unknown theme.');
@@ -629,7 +630,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 async function getTrips() { // newest first; the archive is only read when someone opens it
   return (await rows_('Trips')).map(t => { let items = []; try { items = JSON.parse(t.items || '[]'); } catch (e) { } return Object.assign({}, t, { items, total: +t.total || 0 }); }).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200);
 }
-async function getLists() { const [l, i, p, n, c] = (await manyR_(['Lists', 'ListItems', 'Prices', 'Names', 'Config'])).map(a => a.map(x => x.o)); return Object.assign({ lists: l.filter(x => x.kind !== 'todo'), items: i }, await mem_(p, n, c)); }
+async function getLists() { const [l, i, p, n, c, it] = (await manyR_(['Lists', 'ListItems', 'Prices', 'Names', 'Config', 'Items'])).map(a => a.map(x => x.o)); return Object.assign({ lists: l.filter(x => x.kind !== 'todo'), items: i, names: names_(it) }, await mem_(p, n, c)); }
 /* Price and receipt-name memory live in their own tabs, one row each, so they can grow (a Config cell stops at 50,000 characters).
    Earlier versions kept them as JSON in Config: that copy is moved over once, then cleared. */
 async function mem_(p, n, c) {
@@ -892,6 +893,15 @@ async function saveRcNames(map) { // your own names for receipt lines; a blank n
   const add = {}; Object.entries(map || {}).slice(0, 600).forEach(([k, v]) => { k = String(k).trim().toLowerCase().slice(0, 100); if (k) add[k] = clip_(v, 200) || null; });
   return locked_(async () => { await memPut_('Names', add); return (await memNow_()).rcnames; });
 }
+const names_ = rows => rows.filter(r => r.name).map(r => ({ name: r.name, uses: +r.uses || 1 }));
+const nameKey_ = n => String(n).toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, ' ').trim();
+async function saveItemNames(list) { // names you've used on trips and receipts; each name once, counting how often it comes up
+  const add = new Map(); (Array.isArray(list) ? list : []).slice(0, 600).forEach(n => { n = clip_(n, 200); const k = nameKey_(n); if (k && /\p{L}/u.test(k)) add.set(k, n); });
+  if (!add.size) return [];
+  return locked_(async () => { const rows = await rows_('Items'), at = new Date().toISOString();
+    add.forEach((n, k) => { const r = rows.find(x => x.key === k); if (r) { r.uses = String((+r.uses || 1) + 1); r.name = n; r.at = at; } else rows.push({ key: k, name: n, uses: '1', at }); });
+    await write_('Items', rows); return names_(rows); });
+}
 const memNow_ = async () => { const [p, n] = (await manyR_(['Prices', 'Names'])).map(a => a.map(x => x.o)); return mem_(p, n, []); };
 async function savePlaces(list) {
   const out = (Array.isArray(list) ? list : []).slice(0, 30).map(p => ({ label: String(p.label || '').trim().slice(0, 40), addr: String(p.addr || '').trim().slice(0, 120), lat: +p.lat, lon: +p.lon }))
@@ -902,7 +912,7 @@ async function savePlaces(list) {
 // ---------- the list of everything the page may ask for ----------
 const API = { getSources, saveSources, getFamily, getHousehold, savePrefs, saveProfile, googleProfile, syncMe, getRecipes, saveRecipe, deleteRecipe,
   saveEvent, deleteEvent, setSharedColor, saveSharedEvent, deleteSharedEvent, syncShared, searchPlaces, setWeatherPlace, getForecast, getInvite, inviteMember,
-  getLists, getTrips, saveNews, listOp, savePrice, savePrices, saveRcNames, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
+  getLists, getTrips, saveNews, listOp, savePrice, savePrices, saveRcNames, saveItemNames, getBoard, boardOp, getMeals, saveConfig, saveMeal, removeMeal, importMeals, revChanges, saveNav, setWhere, savePlaces, saveWorkWords };
 window.AUTH = AUTH;
 window.SRV = { call(fn, args) {
   const f = API[fn];
