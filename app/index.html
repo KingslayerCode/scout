@@ -1800,8 +1800,8 @@ $('lbody').addEventListener('change',async e=>{if(e.target.id!=='rcimp')return;c
 function recordNames(names){names=[...new Set(names.map(n=>String(n||'').trim()).filter(n=>/\p{L}/u.test(n)))];if(!names.length)return;
   const have=new Map((L.names||[]).map(x=>[sKey(x.name),x]));names.forEach(n=>{const x=have.get(sKey(n));if(x){x.uses++;x.name=n}else have.set(sKey(n),{name:n,uses:1})});
   L.names=[...have.values()];cacheSave();mut('saveItemNames',names).then(r=>{if(Array.isArray(r)&&r.length)L.names=r;cacheSave()}).catch(()=>{})}
-function seedNames(){ // first time: fill the table from the trips and receipt names you already have
-  if(seedNames.done||!L.names||L.names.length||!L.trips)return;const all=L.trips.flatMap(t=>t.items.map(i=>i.t)).concat(Object.values(L.rcn||{}));if(!all.length)return;seedNames.done=true;recordNames(all)}
+function seedNames(){ // once per open: any name on a past trip or a receipt rename that isn't in the table yet goes in (so older trips count too)
+  if(seedNames.done||!L.names||!L.trips)return;const have=new Set(L.names.map(x=>sKey(x.name))),miss=[...new Set(L.trips.flatMap(t=>t.items.map(i=>i.t)).concat(Object.values(L.rcn||{})).filter(n=>!have.has(sKey(n))))];seedNames.done=true;if(miss.length)recordNames(miss)}
 const ed1=(a,b)=>{if(Math.abs(a.length-b.length)>1||a.length<5)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}; // one typo in a longer word
 function nameMatch(typed){
   const A=pToks(typed);if(!A.length)return{best:'',alts:[]};const exact=(L.names||[]).find(x=>sKey(x.name)===sKey(typed));if(exact)return{best:'',alts:[],exact:exact.name};
@@ -1865,15 +1865,15 @@ async function pdfLines(file){
 const RSKIP=/\b(sub-?total|total|tax|gst|pst|hst|balance|change|cash|visa|master ?card|amex|debit|credit|tend(er)?|approved|auth|card|ref(erence)?|member|items? sold|number of items|payment|account|savings total|you saved|points|rounding|amount|chip|purchase)\b/i;
 const RFEE=/\b(deposit|env(iro|ironmental)? ?fee|eco ?fee|recycl\w*|bottle dep|crf)\b/i,ROFF=/\b(tpd|instant savings|coupon|discount|promo|rollback|price ?match|savings)\b/i;
 const ABBR={ks:'kirkland',kirk:'kirkland',org:'organic',gv:'great value',chkn:'chicken',chk:'chicken',brst:'breast',bnls:'boneless',sknls:'skinless',thgh:'thigh',thghs:'thighs',grnd:'ground',gr:'ground',bf:'beef',pk:'pork',mlk:'milk',chs:'cheese',chse:'cheese',mozz:'mozzarella',ched:'cheddar',yog:'yogurt',ygrt:'yogurt',bnna:'banana',strwb:'strawberries',straw:'strawberries',blueb:'blueberries',apl:'apple',pot:'potatoes',pots:'potatoes',tom:'tomatoes',onn:'onion',lett:'lettuce',brd:'bread',btr:'butter',crm:'cream',sr:'sour',wtr:'water',sprk:'sparkling',twl:'towel',twls:'towels',tp:'toilet paper',det:'detergent',laun:'laundry',crl:'cereal',oj:'orange juice',ckies:'cookies',frz:'frozen',veg:'vegetables',pb:'peanut butter',wht:'white',ww:'whole wheat',watr:'water',brea:'bread',app:'apples',fr:'free range',kd:'kraft dinner',sq:'square',filt:'filters',grn:'green',rd:'red',yel:'yellow',skls:'skinless',sml:'small',lrg:'large',lg:'large',med:'medium',sdl:'seedless',grp:'grapes',avo:'avocado',avoc:'avocado',cuc:'cucumber',cuke:'cucumber',brocc:'broccoli',caul:'cauliflower',mush:'mushrooms',pep:'peppers',pepp:'peppers',carr:'carrots',cel:'celery',spin:'spinach',bac:'bacon',saus:'sausage',hmbg:'hamburger',hb:'hamburger',bns:'buns',tort:'tortillas',bgl:'bagels',crackr:'crackers',choc:'chocolate',van:'vanilla',pnut:'peanut',jce:'juice',jc:'juice',cof:'coffee',cff:'coffee',bev:'beverage',sft:'soft',drk:'drink',ff:'french fries',ic:'ice cream',icecr:'ice cream',dish:'dish',soap:'soap',tiss:'tissue',bth:'bath',dsh:'dish'};
-const tidyName=n=>n.toLowerCase().replace(/\*+/g,' ').replace(/([a-z]{2,})(\d)/g,'$1 $2').replace(/\b\d+\s*x\s*\d+(\.\d+)?\s*(g|kg|ml|l|lb|oz)?\b/g,' ').replace(/\b\d{2,}\b(?!\s*%)/g,' ').replace(/\s+/g,' ').trim().split(' ').map(w=>ABBR[w]||w).join(' ').replace(/\b\d+(\.\d+)?\s*(g|kg|ml|l|lb|ct|pk|rl|oz)\b/gi,'').replace(/\s+/g,' ').trim().replace(/^./,c=>c.toUpperCase());
+const tidyName=n=>n.toLowerCase().replace(/\*+/g,' ').replace(/([a-z]{2,})(\d)/g,'$1 $2').replace(/\b\d+(\.\d+)?\s*(g|kg|ml|l|lb|ct|pk|rl|oz)\b/gi,'').replace(/\b\d+\s*x\s*\d+(\.\d+)?\s*(g|kg|ml|l|lb|oz)?\b/g,' ').replace(/\b\d{2,}\b(?!\s*%)/g,' ').replace(/\s+/g,' ').trim().split(' ').map(w=>ABBR[w]||w).join(' ').replace(/\s+/g,' ').trim().replace(/^./,c=>c.toUpperCase());
 function parseReceipt(lines){
   const items=[],totals=[];let date='',pend=null,name0='',done=false,sub=0;
   const TOT=/^\W*(grand\s+)?total\b(?!.*\b(tax|sav\w*|items?|number|disc\w*|qty|units)\b)/i,WT=/^\s*\d+(\.\d+)?\s*(kg|lb|g)\b.*@/i;
   for(const raw0 of lines){const raw=raw0.replace(/\s+/g,' ').trim();if(!raw)continue;
     if(!date){const m=raw.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/)||raw.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/);
       if(m){const d=m[1].length===4?new Date(+m[1],m[2]-1,+m[3]):new Date(m[3].length===2?2000+ +m[3]:+m[3],m[1]-1,+m[2]);if(!isNaN(d)&&d.getFullYear()>2000&&d.getFullYear()<2100)date=key(d)}} // shortcut: reads 12/08 as Dec 8 (North American order)
-    const at=raw.match(/^\s*(\d{1,2})\s*(?:@|at|x)\s*\$?(\d+\.\d{2})\s*$/i);
-    if(at){const q=+at[1],u=+at[2],pv=items[items.length-1];if(pv&&Math.abs(pv.amt-q*u)<.02)pv.q=q;else pend={q,u};continue} // "2 @ 3.47": the line above if it adds up, else the next one
+    const at=raw.match(/^\s*(\d{1,2})\s*(?:@|at|x)\s*(?:1\s*for\s*)?\$?(\d+[.,]\d{2})\s*(?:ea\w*)?\s*$/i);
+    if(at){const q=+at[1],u=+at[2].replace(',','.'),pv=items[items.length-1];if(pv&&Math.abs(pv.amt-q*u)<.02)pv.q=q;else pend={q,u};continue} // "2 @ 3.47": the line above if it adds up, else the next one
     if(done)continue;
     const pm=raw.match(/(-?)\$?\s?(\d{1,4}[.,]\d{2})\s*(-?)\s*(?:[A-Za-z*]{1,2}|\d)?\s*$/);
     if(!pm){ // a name on its own line, with its weight and price on the next one (loose produce)
@@ -1887,9 +1887,17 @@ function parseReceipt(lines){
     if(RFEE.test(txt)){if(items.length)items[items.length-1].fee+=amt;continue}                   // and so does a bottle deposit
     if(WT.test(txt)||!/[a-z]{2}/i.test(txt)){if(!name0)continue;if(RFEE.test(name0)){if(items.length)items[items.length-1].fee+=amt;name0='';continue}txt=name0} // "1.23 kg @ 1.52/kg 1.87" under its name
     name0='';
-    const name=txt.replace(/^(qty\s*)?\d{1,2}\s*x\s+/i,'').replace(/^[A-Z]\s+(?=\d)/,'').replace(/^\d{2,}\s+/,'').replace(/\*+/g,' ').replace(/\b\d{4,}\b/g,'').replace(/\s+[A-Z]{1,2}$/,'').replace(/\s+/g,' ').trim();
+    // a count at the left of the line: "2 @ 10.99 214203 AMBROSIA APP", "2 x CHIPS", "2 214203 AMBROSIA APP", "2 BANANAS"
+    let lq=0,m;
+    if((m=txt.match(/^\s*(\d{1,2})\s*(?:@|at)\s*\$?\d+[.,]\d{2}\s+/i))){lq=+m[1];txt=txt.slice(m[0].length)}
+    else if((m=txt.match(/^\s*(?:qty\s*)?(\d{1,2})\s*[x×]\s+/i))){lq=+m[1];txt=txt.slice(m[0].length)}
+    else if((m=txt.match(/^\s*(\d{1,2})\s+(?=(?:[A-Z]\s+)?\d{3,}\s+\S)/))){lq=+m[1];txt=txt.slice(m[0].length)}
+    else if((m=txt.match(/^\s*([1-9])\s+(?!(?:pk|pack|ct|count|lb|lbs|kg|g|ml|l|lt|litre|liter|oz|rl|roll|rolls|dozen|doz|pc|pcs|in|ft)\b)(?=[A-Za-z]{2})/i))){lq=+m[1];txt=txt.slice(m[0].length)}
+    if(lq&&!(amt/lq>=.1))lq=0;
+    const name=txt.replace(/^[A-Z]\s+(?=\d)/,'').replace(/^\d{2,}\s+/,'').replace(/\*+/g,' ').replace(/\b\d{4,}\b/g,'').replace(/\s+[A-Z]{1,2}$/,'').replace(/\s+/g,' ').trim();
     const code=(txt.match(/^(?:[A-Z]\s+)?(\d{4,})\b/)||[])[1];
-    if(name&&/[a-z]{2}/i.test(name)){const q0=+(txt.match(/^(?:qty\s*)?(\d{1,2})\s*x\s+/i)||[])[1]||1,q=pend&&Math.abs(amt-pend.q*pend.u)<.02?pend.q:q0;items.push({raw:txt,name,amt,q,off:0,fee:0,k:code?'n'+code:'t'+sKey(tidyName(name))})}
+    const fromPend=()=>{if(!pend||!(pend.u>0))return 0;if(Math.abs(amt-pend.q*pend.u)<.02)return pend.q;const r=amt/pend.u,n=Math.round(r);return n>=2&&Math.abs(r-n)<.02?n:0}; // "2 @ 7.99" above it, even if the line shows a slightly different count
+    if(name&&/[a-z]{2}/i.test(name)){const q=lq||fromPend()||1;items.push({raw:txt,name,amt,q,off:0,fee:0,k:code?'n'+code:'t'+sKey(tidyName(name))})}
     pend=null;
   }
   // the same thing scanned twice is one item bought twice
