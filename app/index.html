@@ -1185,7 +1185,8 @@ function deco(s){
     h+=`<svg class="dec${an?' '+an:''}" style="--w:${y==='sun'?56:w}px;--c:${col};--r:${r+ci*57}deg;--d:${(n*.7)%4}s;${c[1]==='L'?'left':'right'}:calc(${dx}px*var(--k));${c[0]==='T'?'top':'bottom'}:calc(${dy}px*var(--k))"><use href="#${y}"/></svg>`}));
   return h+'</div>';
 }
-function render(){if($('daydlg').open)showDay(dvKey); // new or changed events show in the open day too
+let dvTouch=false,dvLater=false;
+function render(){if($('daydlg').open){if(dvTouch)dvLater=true;else showDay(dvKey)} // new or changed events show in the open day too (after your finger lifts)
   renderMonth()}
 function renderMonth(){
   $('ppl').innerHTML=F.profiles.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<button class="chip pp${hide.has(p.email)?'':' on'}" style="--c:${esc(p.color)}" data-o="${esc(p.email)}" aria-pressed="${!hide.has(p.email)}" title="${esc(statusOf(p).t)}">${avp(p,28)}<span class=pw><span class=nm>${esc(p.name.split(/\s+/).find(w=>/\p{L}/u.test(w))||p.name)}</span>${(w=>w?`<span class="st ${w.k}">${esc(w.t)}</span>`:'')(whereOf(p.email))}</span></button>`).join('')
@@ -1201,7 +1202,9 @@ function renderMonth(){
     $('main').innerHTML=h||'<p class=empty>Nothing planned in the next 30 days.</p>';return;
   }
   $('title').textContent=cur.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-  if(!mKeep)$('main').innerHTML=monthHTML(cur,V); // after a swipe the month on screen is already the right one: keep it, so nothing redraws or flickers
+  if(mHold()){mLater=true;return} // a finger is on the month or it's sliding: redraw once it's done, never under the finger
+  if(!mKeep){const h=monthHTML(cur,V);if(h!==mLast||!$('main').querySelector(':scope>.mgf')){$('main').innerHTML=h;mLast=h}} // unchanged (the minute tick, a sync with nothing new): leave it, and the side months stay ready
+  // after a swipe the month on screen is already the right one: it's kept, so nothing redraws or flickers
   fxKick();mPrep();
 }
 function monthHTML(c,V){ // one month's framed grid; also drawn beside the current one while swiping
@@ -1259,22 +1262,29 @@ function onSwipe(el,fn){let x0=null,y0=0,t0=0;
   el.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)>=60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<700)fn(dx<0?1:-1)},{passive:true})}
 onSwipe($('daydlg'),n=>{if(!document.querySelector('#edlg[open]'))dvStep(n)});
+$('daydlg').addEventListener('touchstart',()=>dvTouch=true,{passive:true});
+['touchend','touchcancel'].forEach(t=>$('daydlg').addEventListener(t,e=>{if(e.touches.length)return;dvTouch=false;if(dvLater){dvLater=false;setTimeout(()=>{if($('daydlg').open)showDay(dvKey)},0)}},{passive:true}));
 /* Month swipe: the month follows your finger with the next (or previous) month right beside it;
    let go past a quarter of the screen (or flick) and they slide over, otherwise they spring back.
    Both neighbours are drawn ahead of time (when the app is idle), so a swipe only ever moves things that already exist. */
-let mPrep=()=>{};
+let mPrep=()=>{},mHold=()=>false,mLater=false,mLast='';
 (()=>{const m=$('main');let x0=null,y0=0,t0=0,lock=0,dx=0,el=null,pv=null,busy=false,sy=0,raf=0,pt=null;
   const gap=30,W=()=>m.clientWidth+gap,still=()=>FXSTILL.matches;
   const put=(g,x,t)=>{if(!g)return;g.style.transition=still()?'none':(t||'none');g.style.transform=x?`translate3d(${x}px,0,0)`:''};
   const wrap=(n,html)=>{const d=document.createElement('div');d.className='mpv';d.dataset.n=n;d.setAttribute('aria-hidden','true');if(typeof html==='string')d.innerHTML=html;else d.appendChild(html);
     d.style.transform=`translate3d(${n*W()}px,0,0)`;m.appendChild(d);return d};
-  const build=n=>m.querySelector(`.mpv[data-n="${n}"]`)||wrap(n,monthHTML(new Date(cur.getFullYear(),cur.getMonth()+n,1),vis()));
+  const build=n=>m.querySelector(`.mpv[data-n="${n}"]`)||(h=>{const d=wrap(n,h);d._h=h;return d})(monthHTML(new Date(cur.getFullYear(),cur.getMonth()+n,1),vis()));
   // neighbours are drawn one at a time while nothing is happening, so drawing never lands in the middle of a swipe
   mPrep=()=>{clearTimeout(pt);const next=()=>{if(view!=='month')return;if(x0!=null||busy){pt=setTimeout(next,300);return}
       const n=[1,-1].find(n=>!m.querySelector(`.mpv[data-n="${n}"]`));if(n==null)return;build(n);pt=setTimeout(next,250)};pt=setTimeout(next,350)};
   const show=n=>{const d=build(n);if(pv!==d){if(pv)pv.classList.remove('on');pv=d;pv.classList.add('on')}return d};
-  const rest=()=>{m.querySelectorAll('.mpv').forEach(d=>{d.classList.remove('on');put(d,(+d.dataset.n)*W())});pv=null;if(el)el.style.willChange=''};
-  m.addEventListener('touchstart',e=>{x0=null;if(view!=='month'||busy||e.touches.length!==1)return;el=m.querySelector(':scope>.mgf');if(!el)return;
+  const rest=()=>{m.querySelectorAll('.mpv').forEach(d=>{d.classList.remove('on');put(d,(+d.dataset.n)*W())});pv=null;if(el)el.style.willChange='';later()};
+  let sprung=false;mHold=()=>view==='month'&&(busy||x0!=null||sprung); // any finger on the month: a redraw would pull the page out from under it
+  const later=()=>{if(mLater&&!mHold()){mLater=false;render()}}; // the redraw that waited for the swipe
+  addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(mHold())return;m.querySelectorAll('.mpv').forEach(x=>x.remove());pv=null;mPrep()},150)});let rz=0; // side months were placed for the old width
+  let finNow=null;
+  m.addEventListener('touchstart',e=>{x0=null;if(busy&&finNow)finNow(); // a new swipe while the last one is still sliding: land it now, then follow this one
+    if(view!=='month'||busy||e.touches.length!==1)return;el=m.querySelector(':scope>.mgf');if(!el)return;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();lock=0;dx=0;sy=scrollY},{passive:true});
   m.addEventListener('touchmove',e=>{if(x0==null)return;const X=e.touches[0].clientX-x0,Y=e.touches[0].clientY-y0;
     /* only a deliberate sideways swipe moves the month: 18px sideways before 10px up or down, at a shallow angle, and the page not scrolling */
@@ -1283,17 +1293,19 @@ let mPrep=()=>{};
     if(e.cancelable)e.preventDefault(); // while swiping, the page must not also creep up or down
     dx=X-Math.sign(X)*18;
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(lock<1)return;const n=dx<0?1:-1,d=show(n);put(el,dx);put(d,dx+n*W())})},{passive:false}); // one move per frame
-  const end=()=>{if(x0==null)return;x0=null;cancelAnimationFrame(raf);raf=0;if(lock<1||!el)return;
+  const end=()=>{if(x0==null)return;x0=null;cancelAnimationFrame(raf);raf=0;if(lock<1||!el){later();return}
     const v=Math.abs(dx)/Math.max(1,Date.now()-t0),n=dx<0?1:-1,d=show(n);
-    if(Math.abs(dx)<W()*.25&&!(v>.5&&Math.abs(dx)>40)){const t='transform .25s cubic-bezier(.25,.8,.25,1)';put(el,0,t);put(d,n*W(),t);setTimeout(()=>{if(!busy&&x0==null)rest()},270);return}
+    if(Math.abs(dx)<W()*.25&&!(v>.5&&Math.abs(dx)>40)){const t='transform .25s cubic-bezier(.25,.8,.25,1)';put(el,0,t);put(d,n*W(),t);sprung=true;setTimeout(()=>{sprung=false;if(!busy&&x0==null)rest();else later()},270);return}
     busy=true;const ms=Math.round(Math.max(160,Math.min(320,(W()-Math.abs(dx))/Math.max(v,1.2)))),t=`transform ${ms}ms cubic-bezier(.2,.75,.25,1)`; // a faster flick finishes faster
     put(el,-n*W(),t);put(d,0,t);
-    let done=false;const fin=()=>{if(done)return;done=true;
+    let done=false;const fin=finNow=()=>{if(done)return;done=true;finNow=null;
       /* hand over without redrawing: the incoming month becomes the page, the outgoing one becomes the neighbour on the other side */
-      const g=d.querySelector('.mgf');m.querySelectorAll(`.mpv[data-n="${-n}"]`).forEach(x=>x.remove());
-      m.insertBefore(g,el);d.remove();put(g,0);put(el,0);el.style.willChange='';wrap(-n,el);pv=null;
+      const g=d.querySelector('.mgf'),go=new Date(cur.getFullYear(),cur.getMonth()+n,1);
+      if(!g||!el.isConnected||d.parentNode!==m){busy=false;mLater=false;m.querySelectorAll('.mpv').forEach(x=>x.remove());goMonth(go);return} // something redrew the page meanwhile: just draw the new month
+      m.querySelectorAll(`.mpv[data-n="${-n}"]`).forEach(x=>x.remove());
+      m.insertBefore(g,el);mLast=d._h||'';d.remove();put(g,0);put(el,0);el.style.willChange='';wrap(-n,el);pv=null;
       m.querySelectorAll('.mpv').forEach(x=>{x.classList.remove('on')});
-      goMonth(new Date(cur.getFullYear(),cur.getMonth()+n,1),true);busy=false};
+      const w=mLater;busy=false;mLater=false;goMonth(go,!w)}; // keep the month that slid in, unless new data came in meanwhile // goMonth redraws everything else (title, events) around the kept month
     d.addEventListener('transitionend',e=>{if(e.target===d)fin()},{once:false});setTimeout(fin,still()?0:ms+60)};
   m.addEventListener('touchend',end,{passive:true});m.addEventListener('touchcancel',end,{passive:true});
 })();
