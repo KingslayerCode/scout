@@ -1779,7 +1779,7 @@ const tripOrder=(a,b)=>tripRank(a)-tripRank(b)||(tripRank(a)===0?String(a.date).
 function tripWhen(l){const n=tripDays(l);if(n==null)return null;const d=pd8(l.date);
   const rel=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
   return{n,short:rel,long:d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(n>1?` · in ${n} days`:n<0?'':n===0?' · today':' · tomorrow')}}
-async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t.filter(x=>!GONE.has(x.id));L.tt=Date.now();L.tload=0;cacheSave();seedNames();devFixOnce();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
+async function loadLists(){if(!L.tload&&Date.now()-(L.tt||0)>6e5){L.tload=1;run('getTrips').then(t=>{L.trips=t.filter(x=>!GONE.has(x.id));L.tt=Date.now();L.tload=0;cacheSave();seedNames();devFixOnce();devTripSet();if(sec('lists'))drawLists()}).catch(()=>{L.tload=0})} // past trips feed the Often row; refreshed every 10 minutes at most
   if(L.loaded){drawLists();if(Date.now()-L.t<2e4)return}
   try{const r=await run('getLists');if(pend)return;setLists(r);drawLists();cacheSave()}
   catch(e){if(!L.loaded)$('lbody').innerHTML=`<p class=empty>Could not load lists: ${esc(e.message||e)}</p>`}
@@ -1951,6 +1951,14 @@ async function devFixOnce(){
       if(ch){const n=await lop('editTrip',{id,items});L.trips=L.trips.map(x=>x.id===id?n:x)}}
     await rebuildMem(was);try{localStorage.setItem('fw-fix1','1')}catch(e){}if(sec('lists'))drawLists()}catch(e){devFixOnce.ran=false}
 }
+/* shortcut: Dec 19 Co-op trip typed in from a paper receipt for Dane (no PDF); runs once on his phone, only if the trip still has its first rough items. Delete once done. */
+async function devTripSet(){
+  if(!F.dev||!L.trips||devTripSet.ran)return;devTripSet.ran=true;try{if(localStorage.getItem('fw-fix2'))return}catch(e){}
+  const t=L.trips.find(x=>x.id==='4b28ea52');if(!t||!t.items.some(i=>i.t==='6 Granny Smith Apples')){try{localStorage.setItem('fw-fix2','1')}catch(e){}return}
+  const items=[{t:'Store-bought pie crusts',q:1,p:5.49},{t:'Granny Smith Apples',q:1,p:10.02},{t:'RestoraFibre Gummies',q:1,p:24.99},{t:'Glass Pie Plate (9")',q:1,p:7.99},{t:'Co-op Gold Vanilla Frozen Yogurt',q:1,p:3.79},{t:'Shopping bag',q:1,p:0.99}];
+  try{const n=await lop('editTrip',{id:t.id,items,src:'co-op|2026-12-19|54.97|6'});L.trips=L.trips.map(x=>x.id===t.id?n:x);await syncStore(t.name,{was:[t]});
+    try{localStorage.setItem('fw-fix2','1')}catch(e){}if(sec('lists'))drawLists()}catch(e){devTripSet.ran=false}
+}
 $('devopen').onclick=()=>{$('pdlg').close();DV={q:'',open:'',st:DV.st};$('dvq').value='';drawDev();openD($('devdlg'));if(!L.names&&!L.t)loadHousehold().then(drawDev).catch(()=>{})};
 $('devx').onclick=()=>$('devdlg').close();
 $('dvreb').onclick=async()=>{const b=$('dvreb');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again: rebuild names and prices from Past trips';setTimeout(()=>{delete b.dataset.sure;b.textContent='Rebuild from past trips'},4000);return}
@@ -1963,7 +1971,7 @@ $('dvlist').onclick=e=>{const t=e.target,box=t.closest('.dvr');if(!box)return;
   if(t.closest('[data-dclose]')){DV.open='';drawDev();return}
   if(t.closest('[data-dsave]')){devSave(box,false);return}
   const d=t.closest('[data-ddel]');if(d){if(d.dataset.sure){devSave(box,true);return}d.dataset.sure='1';d.textContent='Tap again to delete';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Delete item'}},4000)}};
-async function loadTrips(){try{L.trips=(await run('getTrips')).filter(x=>!GONE.has(x.id));cacheSave();seedNames();devFixOnce()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
+async function loadTrips(){try{L.trips=(await run('getTrips')).filter(x=>!GONE.has(x.id));cacheSave();seedNames();devFixOnce();devTripSet()}catch(e){L.trips=L.trips||[];toast('Could not load past trips')}if(L.cur==='__past')drawLists()}
 async function completeTrip(){
   const l=curList();if(!l)return;const got=L.items.filter(i=>i.list===l.id&&i.done==='Y');if(!got.length)return;
   const prices={};got.forEach(i=>prices[i.id]=priceOf(i.text,l.name));const guess=got.filter(i=>!(pKey(i.text,l.name) in (L.prices||{}))).map(i=>i.id);
