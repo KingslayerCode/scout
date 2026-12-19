@@ -1659,13 +1659,15 @@ const CATS=['breakfast','lunch','dinner','dessert','snack'],catOf=r=>{const t=ta
 const sortKey=r=>r.title.replace(/^[^\p{L}\p{N}]+/u,'').toLowerCase();
 let rfold=new Set();try{rfold=new Set(JSON.parse(localStorage.getItem('fw-rfold')||'[]'))}catch(e){}
 const host=u=>{try{return new URL(u).hostname}catch(e){return u}};
-/* shortcut: recipes Claude was asked to add (the sheet can't be written from outside the app); added once, on Dane's phone, unless a recipe with that link is there. Delete entries once they're in. */
-const ADDREC=[{title:'Easy Apple Pie',source:'https://littlespoonfarm.com/apple-pie-recipe/',servings:'8',time:'2 hr + 3 hr cooling',tags:'Dessert, Baking',
-  ingredients:['2 pie crusts (9"), homemade or store-bought','7 large Granny Smith apples, peeled, cored, sliced ½" thick','½ cup granulated sugar','½ cup light brown sugar, loosely packed','2 tbsp all-purpose flour','1 tsp ground cinnamon','¼ tsp ground nutmeg','1 tbsp lemon juice','Zest of ½ lemon','1 large egg, beaten (egg wash)','2 tbsp sanding sugar (optional)'].join('\n'),
-  steps:['Make or buy 2 crusts; homemade dough chills at least 1 hour. Heat the oven to 400°F, rack in the centre.','Toss the apples with both sugars, the flour, cinnamon, nutmeg, lemon juice and zest.','Roll one crust to a 12" circle and fit it into a deep-dish pie plate. Add the filling, leaving the juice in the bowl.','Roll the second crust over the top. Trim, seal and fold the edges, cut 4 vents. Set the pie on a baking sheet.','Brush with egg wash, sprinkle with sanding sugar, and shield the edges with foil.','Bake 25 min at 400°F. Take off the shield, drop to 375°F and bake 30–35 min more, until golden and bubbling.','Cool at room temperature at least 3 hours before slicing.'].join('\n'),
-  notes:'Granny Smith holds its shape best. Leave the bowl juice behind so the bottom crust isn’t soggy. Keeps 2 days covered at room temperature or 5 days in the fridge. Freezes 4 months baked; unbaked 2 months (bake from frozen, vents cut first).'}];
+/* shortcut: recipes Claude was asked to add or remove (the sheet can't be written from outside the app); done once, on Dane's phone. Delete entries once done. */
+const DELREC=['https://littlespoonfarm.com/apple-pie-recipe/'];
+const ADDREC=[{title:'Simple Apple Pie',servings:'8',time:'20 min + 1 hr bake + 2 hr cool',tags:'Dessert, Baking',
+  ingredients:['2 store-bought pie crusts (9")','6 medium apples (Granny Smith, or half Honeycrisp)','¾ cup sugar','2 tbsp flour','1 tsp cinnamon','Pinch of salt','1 tbsp lemon juice','1 tbsp butter (optional)','1 egg or a splash of milk, for brushing (optional)'].join('\n'),
+  steps:['Heat the oven to 400°F. Take the crusts out of the fridge about 15 minutes ahead so they unroll without cracking.','Peel, core and slice the apples about ¼" thick.','In a big bowl, toss the apples with the sugar, flour, cinnamon, salt and lemon juice.','Press one crust into a 9" pie plate. Add the apples, leaving most of the juice in the bowl, and dot with small bits of butter.','Lay the second crust on top, pinch the edges together all the way round, and cut 4 slits in the top. Brush with egg or milk and sprinkle a little sugar.','Set the pie on a baking sheet to catch drips. Bake 20 min, then turn the oven down to 375°F and bake 35–45 min more, until golden and the juice bubbles through the slits.','Let it cool at least 2 hours so the filling sets before slicing.'].join('\n'),
+  notes:'Edges browning too fast? Lay strips of foil loosely over them for the rest of the bake. Frozen crusts in tins: thaw 10–15 min, keep one as the bottom, and flip the other out of its tin onto the top. Keeps 2 days covered on the counter or 5 in the fridge.'}];
 async function addRecOnce(){if(!F.dev||addRecOnce.ran)return;addRecOnce.ran=true;
-  for(const r of ADDREC)if(!R.list.some(x=>x.source===r.source))try{await saveR(r)}catch(e){}}
+  for(const r of R.list.filter(x=>DELREC.includes(x.source)))try{await mut('deleteRecipe',r.id);R.list=R.list.filter(x=>x!==r);drawRecipes()}catch(e){}
+  for(const r of ADDREC)if(!R.list.some(x=>x.title===r.title))try{await saveR(r)}catch(e){}}
 async function loadRecipes(){
   if(R.loaded){drawRecipes();if(Date.now()-R.t<3e4)return}
   try{const r=await run('getRecipes');if(pend&&R.loaded)return;R.list=r;R.loaded=true;R.t=Date.now();drawRecipes();addRecOnce()}
